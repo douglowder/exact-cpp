@@ -203,10 +203,14 @@ struct RouteRow {
   bool notfound;
 };
 
+// A `task` (Exact LLP 1092). `gate` is null for an ungated task; a gated one
+// (`task t when cond`) is armed while its gate is true and idle while it is
+// false, the gate read in the root scope after each commit.
 struct Timer {
   uint32_t interval_ms;
   uint16_t action;
   bool once;
+  CodeFn gate;
 };
 
 // A resource asks `source` with its arguments, `arg_count` code functions
@@ -719,6 +723,8 @@ class Runtime {
   std::vector<V> resource_args(uint16_t resource);
   void reask();
   void settle();
+  // Arms or idles each gated task from its gate, read in the root scope.
+  void regate(uint32_t now_ms);
   void log(const std::string& line);
   // The handler for `event` at the instance or its nearest ancestor that
   // has one, and that instance in `at`; -1 if none.
@@ -755,6 +761,9 @@ class Runtime {
   std::vector<Send> sends_;
   std::vector<std::pair<std::string, const Image*>> images_;
   std::vector<uint32_t> timer_due_;
+  // Each gated task's gate as the last commit read it, so a gate that turns
+  // true re-arms its task once rather than at every commit.
+  std::vector<bool> timer_gate_;
   std::vector<std::string> logs_, refusals_;
   std::unique_ptr<View> view_;
   std::string focus_key_;  // the focused instance's key, kept across updates

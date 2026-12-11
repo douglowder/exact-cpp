@@ -268,9 +268,9 @@ fn check_plan(plan: &Plan) -> Result<(), String> {
         }
     }
     for t in &plan.timers {
-        if t.gated || t.frame || t.keyed {
+        if t.frame || t.keyed {
             return Err(format!(
-                "task {} is gated, keyed, or per frame; not in the C++ target",
+                "task {} is keyed or per frame; not in the C++ target",
                 plan.str(t.name)
             ));
         }
@@ -344,6 +344,22 @@ fn region_bodies(plan: &Plan, out: &mut Out) -> Result<Vec<(String, String)>, St
         .collect()
 }
 
+/// Each gated task's gate, as a function. An ungated task's gate is the
+/// constant `true`, which the runtime reads from a null gate instead.
+fn timer_gates(plan: &Plan, out: &mut Out) -> Result<Vec<String>, String> {
+    plan.timers
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            if t.gated {
+                out.body(plan, t.gate, &format!("timer_gate_{i}"))
+            } else {
+                Ok("nullptr".into())
+            }
+        })
+        .collect()
+}
+
 /// Each handler's bound argument, as a function.
 fn arg_bodies(plan: &Plan, out: &mut Out) -> Result<Vec<String>, String> {
     plan.args
@@ -412,6 +428,7 @@ pub fn emit(plan: &Plan, source: &Path) -> Result<String, String> {
         .collect::<Result<Vec<_>, _>>()?;
     let regions = region_bodies(plan, &mut out)?;
     let args = arg_bodies(plan, &mut out)?;
+    let gates = timer_gates(plan, &mut out)?;
     let fallbacks = resources::fallbacks(plan, &mut out.functions)?;
     let sequences = sequence_rows(plan, &mut out)?;
     let mut bindings = Vec::new();
@@ -474,7 +491,7 @@ pub fn emit(plan: &Plan, source: &Path) -> Result<String, String> {
         sequences: sequences.len(),
         animations,
     };
-    tables(plan, &regions, &needs(plan)?, &counts, &mut s);
+    tables(plan, &regions, &gates, &needs(plan)?, &counts, &mut s);
     out.finish(&mut s);
     s.push_str("}  // namespace app\n");
     Ok(s)
@@ -723,6 +740,7 @@ fn slot_tables(plan: &Plan, s: &mut String) {
 fn tables(
     plan: &Plan,
     regions: &[(String, String)],
+    gates: &[String],
     needs: &Needs,
     counts: &Counts,
     s: &mut String,
@@ -750,7 +768,8 @@ fn tables(
     let timers: Vec<String> = plan
         .timers
         .iter()
-        .map(|t| format!("{{{}, {}, {}}}", t.interval_ms, t.action.0, t.once))
+        .zip(gates)
+        .map(|(t, gate)| format!("{{{}, {}, {}, {gate}}}", t.interval_ms, t.action.0, t.once))
         .collect();
     let _ = writeln!(
         s,
@@ -765,7 +784,7 @@ fn tables(
         s,
         "const rt::Timer kTimers[] = {{{}}};",
         if timers.is_empty() {
-            "{0, 0, false}".into()
+            "{0, 0, false, nullptr}".into()
         } else {
             timers.join(", ")
         }
