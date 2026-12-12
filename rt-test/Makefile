@@ -4,8 +4,9 @@
 # (how the runtime binds host extensions, on the level app's tables), and
 # runs data_check (`data-*` props, on the marks app in marks/), lookup_check
 # (resources with arguments, on the lookup app in lookup/), anim_check (CSS
-# animations, on the anim app in anim/) and task_check (gated tasks, on the
-# tasks app in tasks/). EXACT is
+# animations, on the anim app in anim/), task_check (gated tasks, on the tasks
+# app in tasks/) and option_check (optional unwrapping and a row's index, on
+# the options app in options/). EXACT is
 # Exact's checkout (the `exact` submodule).
 EXACT ?= ../exact
 
@@ -22,8 +23,9 @@ DATA := data_check.cpp marks/app_gen.cpp $(CORE)
 LOOKUP := lookup_check.cpp lookup/app_gen.cpp $(CORE)
 ANIM := anim_check.cpp anim/app_gen.cpp $(CORE)
 TASK := task_check.cpp tasks/app_gen.cpp $(CORE)
+OPTION := option_check.cpp options/app_gen.cpp $(CORE)
 
-all: build/route_check build/ext_check build/data_check build/lookup_check build/anim_check build/task_check
+all: build/route_check build/ext_check build/data_check build/lookup_check build/anim_check build/task_check build/option_check
 
 build/route_check: $(ROUTE) ../rt/src/rt_route.h | build
 	$(CXX) $(CXXFLAGS) -O2 $(ROUTE) -o $@
@@ -61,13 +63,20 @@ build/task_check: $(TASK) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
 build/task_check-san: $(TASK) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
 	$(CXX) $(CXXFLAGS) $(SAN) $(TASK) -o $@
 
-test: build/route_check-san build/ext_check-san build/data_check-san build/lookup_check-san build/anim_check-san build/task_check-san
+build/option_check: $(OPTION) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
+	$(CXX) $(CXXFLAGS) -O2 $(OPTION) -o $@
+
+build/option_check-san: $(OPTION) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
+	$(CXX) $(CXXFLAGS) $(SAN) $(OPTION) -o $@
+
+test: build/route_check-san build/ext_check-san build/data_check-san build/lookup_check-san build/anim_check-san build/task_check-san build/option_check-san
 	python3 -I ../tools/route_corpus.py build/route_check-san $(EXACT)/route/tests/corpus.json
 	build/ext_check-san
 	build/data_check-san
 	build/lookup_check-san
 	build/anim_check-san
 	build/task_check-san
+	build/option_check-san
 
 build:
 	mkdir -p build

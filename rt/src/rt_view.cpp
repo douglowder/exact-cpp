@@ -390,7 +390,7 @@ void View::inherit(NodeState& s, const NodeState* parent) {
 
 // The arm instance or row at `path`, kept from the last update or created
 // now (its owned slots from their initializers).
-Scope* View::scope_at(const std::string& path, int arm, Scope* parent, const V& item) {
+Scope* View::scope_at(const std::string& path, int arm, Scope* parent, const V& item, double index) {
   auto it = scopes_.find(path);
   bool fresh = it == scopes_.end();
   if (fresh) it = scopes_.emplace(path, Held{std::unique_ptr<Scope>(new Scope()), false}).first;
@@ -399,6 +399,7 @@ Scope* View::scope_at(const std::string& path, int arm, Scope* parent, const V& 
   sc->arm = arm;
   sc->parent = parent;
   sc->item = item;
+  sc->index = index;
   if (fresh) r_.own(sc);
   return sc;
 }
@@ -481,11 +482,13 @@ void View::build(int parent_inst, int parent_node, int arm, Scope* scope, const 
       row.arm = reg.arm_start;
       row.parent = scope;
       row.item = item;
+      row.index = static_cast<double>(k);
       Ctx kc{&r_, nullptr, false, &row};
       std::string sp = at + ":" + key_text(reg.key(kc));
       while (std::find(seen.begin(), seen.end(), sp) != seen.end()) sp += "'";
       seen.push_back(sp);
-      build(parent_inst, -1, reg.arm_start, scope_at(sp, reg.arm_start, scope, item), sp);
+      build(parent_inst, -1, reg.arm_start,
+            scope_at(sp, reg.arm_start, scope, item, static_cast<double>(k)), sp);
     }
   }
 }

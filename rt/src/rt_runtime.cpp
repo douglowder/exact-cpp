@@ -38,6 +38,11 @@ V Ctx::item(uint64_t depth) {
   for (uint64_t k = 0; k < depth && s; ++k) s = s->parent;
   return s ? s->item : V();
 }
+V Ctx::index(uint64_t depth) {
+  const Scope* s = scope;
+  for (uint64_t k = 0; k < depth && s; ++k) s = s->parent;
+  return V::num(s ? s->index : 0);
+}
 void Ctx::write(uint64_t i, const V& v) {
   if (in_action) r->write(i, v, scope);
 }

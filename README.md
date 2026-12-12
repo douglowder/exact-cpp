@@ -63,7 +63,7 @@ In a clone made without `--recursive`, run `git submodule update --init --recurs
 | `rt-vm/` | Runs a plan that arrives at run time: `rt_vm` interprets the bytecode `plan2cpp` writes with `PLAN2CPP_VM` set, and `plan_blob` writes and reads an app as one byte string. An Arduino library; a board that only shows a host's pixels needs none of it |
 | `stream-proto/` | The packet protocol between a host and a board that shows its screen, as one header shared by both. An Arduino library |
 | `stream/` | `exact-stream`, the Mac host that runs an app and streams it to such a board, as pixels or as a plan; `vm_check` (compiled against interpreted, frame for frame) and `vm_bench` (their time and a plan's memory) |
-| `rt-test/` | `route_check` (the C++ route port against Exact's route corpus), `ext_check` (extension binding), `data_check` (`data-*` props, on the test app in `marks/`), `lookup_check` (resources with arguments and placeholders, on the test app in `lookup/`) `anim_check` (CSS animations, on the test app in `anim/`, against Exact's motion crate) and `task_check` (gated tasks, on the test app in `tasks/`) |
+| `rt-test/` | `route_check` (the C++ route port against Exact's route corpus), `ext_check` (extension binding), `data_check` (`data-*` props, on the test app in `marks/`), `lookup_check` (resources with arguments and placeholders, on the test app in `lookup/`) `anim_check` (CSS animations, on the test app in `anim/`, against Exact's motion crate) `task_check` (gated tasks, on the test app in `tasks/`) and `option_check` (optional unwrapping and a row's index, on the test app in `options/`) |
 | `level-data/`, `level-tests/` | The level app on Exact's runner (the IMU attitude filter; keys, touch, hysteresis, leak): the reference behavior |
 | `badge-ref/` | Runs a script of the badge app on Exact's runner: the reference for routes |
 | `sound-ref/` | Runs a script of an app with sounds on Exact's runner: the reference for the voices |
@@ -164,9 +164,8 @@ things compile and behave differently from Exact's runner; they are listed below
 
 ### Refused by plan2cpp
 
-- Code: optional unwrapping and indexing, `map` and `filter` on lists, refreshing a resource,
-  and the pending and failed states of resources and mutations (the opcodes `LoadBound`,
-  `JumpIfNone`, `Unwrap`, `LoadIndex`, `Map`, `Filter`, `Refresh`, `PendingResource`,
+- Code: `map` and `filter` on lists, refreshing a resource, and the pending and failed states of
+  resources and mutations (the opcodes `Map`, `Filter`, `Refresh`, `PendingResource`,
   `PendingMutation`, `FailedResource`, `FailureResource`, `FailedMutation` and
   `FailureMutation`).
 - Standard functions other than `toFixed`, `max`, `min`, `floor`, `ceil`, `round`, `toString`,
@@ -175,7 +174,8 @@ things compile and behave differently from Exact's runner; they are listed below
   `fragment`). Among those refused: `length`, `isEmpty`, `includes`, `join`, `split`, `slice`,
   `trim`, `formatTime`, `formatDate`, `formatNumber`, `parseNumber`, `sin`, `cos`, `sum`,
   `sortBy`, `range` and `t`.
-- Regions: `match`, and a `for` region with more than one arm. A late child slot.
+- Regions: `match`, and a `for` region with more than one arm (`match` is also the only source
+  of the opcode `LoadBound`). A late child slot.
 - Tasks that are keyed or run per frame; plain and gated (`when`) intervals and `once` run.
 - Mutations that refresh resources, run `then`, or queue. Resources asked once for each item of
   a list (`for … in`). A routes slot other than slot 0.
