@@ -166,10 +166,14 @@ bool Runtime::boot(const std::string& launch) {
   // Resources with arguments ask once the slots their arguments read hold their values.
   reask();
   timer_due_.assign(app_.timer_count, 0);
-  for (uint16_t i = 0; i < app_.timer_count; ++i) timer_due_[i] = now_ms + app_.timers[i].interval_ms;
+  timer_gate_.assign(app_.timer_count, false);
+  for (uint16_t i = 0; i < app_.timer_count; ++i) {
+    if (!app_.timers[i].gate) timer_due_[i] = now_ms + app_.timers[i].interval_ms;
+  }
   if (!view_->begin()) return false;
   view_->update();
   refocus();
+  regate(now_ms);
   return true;
 }
 
@@ -294,7 +298,24 @@ void Runtime::settle() {
   view_->update();
   refocus();
   ++stats.commits;
+  regate(board_.millis());
   transport_->stood(now_ms());
+}
+
+void Runtime::regate(uint32_t now_ms) {
+  for (uint16_t i = 0; i < app_.timer_count; ++i) {
+    const Timer& t = app_.timers[i];
+    if (!t.gate) continue;
+    Ctx c{this, nullptr, false, &view_->root_scope()};
+    const bool on = t.gate(c).b;
+    const bool was = timer_gate_[i];
+    timer_gate_[i] = on;
+    if (!on) {
+      timer_due_[i] = 0;
+    } else if (!was) {
+      timer_due_[i] = now_ms + t.interval_ms;
+    }
+  }
 }
 
 void Runtime::run(uint16_t action, const V* params, Scope* scope) {

@@ -1,0 +1,33 @@
+// The app task_check runs: a gated repeating task, a gated one-shot, and an
+// ungated mount task, so arming, idling and re-arming can be checked against
+// the clock.
+component Tasks
+  state running = false
+  state ticks = 0
+  state shots = 0
+  state beats = 0
+  action start
+    running = true
+  action stop
+    running = false
+  action tick
+    ticks = ticks + 1
+  action shot
+    shots = shots + 1
+  action beat
+    beats = beats + 1
+  task counter when running
+    every(100, tick)
+  task once when running
+    after(250, shot)
+  task heartbeat mount
+    every(400, beat)
+  view
+    column testId="tasks"
+      text `${ticks}` testId="ticks"
+      text `${shots}` testId="shots"
+      text `${beats}` testId="beats"
+      button press=start appearance="none" testId="start"
+        text "start"
+      button press=stop appearance="none" testId="stop"
+        text "stop"

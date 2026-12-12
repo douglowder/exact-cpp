@@ -392,6 +392,7 @@ void io(A& ar, rt::App& app, rt_vm::Sizes& z) {
     ar.u32(t.interval_ms);
     ar.u16(t.action);
     ar.b(t.once);
+    ar.fn(t.gate);
   });
   ar.mark("commands");
   strs(app.commands, z.commands);
