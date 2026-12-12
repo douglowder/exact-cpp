@@ -31,7 +31,8 @@ APP_motion := $(VMGEN)/motion_vm.cpp $(M)/motion_app.cpp
 APP_knob := $(VMGEN)/knob_vm.cpp knob_app.cpp
 APP_tasks := $(VMGEN)/tasks_vm.cpp tasks_app.cpp
 APP_options := $(VMGEN)/options_vm.cpp options_app.cpp
-APPS := level badge metronome motion knob tasks options
+APP_lists := $(VMGEN)/lists_vm.cpp lists_app.cpp
+APPS := level badge metronome motion knob tasks options lists
 
 BIN := build/host
 V := $(EXACT_CPP)/rt-vm/src

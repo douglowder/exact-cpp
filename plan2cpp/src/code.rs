@@ -168,6 +168,10 @@ fn effect(plan: &Plan, i: &Ins) -> Result<(usize, usize, isize), String> {
         O::BindLocal => (1, 0, 1),
         O::DropLocal => (0, 0, -1),
         O::Call => (stdlib(i.args[0])?.0, 1, 0),
+        // The list is popped here; the callback body runs with the item and
+        // its index as the next two locals and leaves the value the loop
+        // collects, which stands in for the result list at `args[0]`.
+        O::Map | O::Filter => (1, 0, 2),
         O::Command => (usize::try_from(i.args[1]).map_err(|e| e.to_string())?, 0, 0),
         O::Send => (usize::try_from(i.args[2]).map_err(|e| e.to_string())?, 0, 0),
         O::NativeProps => (
@@ -179,12 +183,19 @@ fn effect(plan: &Plan, i: &Ins) -> Result<(usize, usize, isize), String> {
     })
 }
 
-/// Maximum value-stack and locals depth, checking every path agrees at each label.
-fn depths(plan: &Plan, code: &[Ins]) -> Result<(usize, usize), String> {
+/// Maximum value-stack and locals depth, the locals depth before each
+/// instruction, and a check that every path agrees at each label.
+fn depths(plan: &Plan, code: &[Ins]) -> Result<(usize, usize, BTreeMap<usize, usize>), String> {
+    let mut locals_before: BTreeMap<usize, usize> = BTreeMap::new();
     let mut at: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
     let (mut stack, mut locals, mut max_stack, mut max_locals) = (0usize, 0usize, 0usize, 0usize);
     let mut live = true;
+    let mut ends: Vec<usize> = Vec::new();
     for i in code {
+        while ends.last() == Some(&i.pc) {
+            ends.pop();
+            locals -= 2;
+        }
         if let Some(&(s, l)) = at.get(&i.pc) {
             if live && (s, l) != (stack, locals) {
                 return Err(format!("stack depths disagree at {}", i.pc));
@@ -194,6 +205,7 @@ fn depths(plan: &Plan, code: &[Ins]) -> Result<(usize, usize), String> {
         if !live {
             return Err(format!("unreachable code at {}", i.pc));
         }
+        locals_before.insert(i.pc, locals);
         let (pop, push, delta) = effect(plan, i)?;
         stack = stack
             .checked_sub(pop)
@@ -210,10 +222,13 @@ fn depths(plan: &Plan, code: &[Ins]) -> Result<(usize, usize), String> {
                 live = i.op != Opcode::Jump;
             }
             Opcode::Return => live = false,
+            Opcode::Map | Opcode::Filter => {
+                ends.push(usize::try_from(i.args[0]).map_err(|e| e.to_string())?);
+            }
             _ => {}
         }
     }
-    Ok((max_stack, max_locals))
+    Ok((max_stack, max_locals, locals_before))
 }
 
 fn statement(plan: &Plan, i: &Ins) -> Result<String, String> {
@@ -406,13 +421,78 @@ pub fn literal(plan: &Plan, body: Code) -> Result<Option<Literal>, String> {
     })
 }
 
+/// A `map` or `filter` callback: where its body ends, the first of the two
+/// locals the loop binds (the item and its index), and which of the two it is.
+struct Callback {
+    end: usize,
+    base: usize,
+    map: bool,
+}
+
+/// Each `Map` or `Filter` in `code`, by its own pc. Its two locals sit on top
+/// of the locals in force where it stands, which `depths` reports.
+fn callbacks(
+    code: &[Ins],
+    locals_before: &BTreeMap<usize, usize>,
+) -> Result<BTreeMap<usize, Callback>, String> {
+    let mut out = BTreeMap::new();
+    for i in code {
+        if !matches!(i.op, Opcode::Map | Opcode::Filter) {
+            continue;
+        }
+        let end = usize::try_from(i.args[0]).map_err(|e| e.to_string())?;
+        if end <= i.pc {
+            return Err(format!("a callback at {} ends at {end}", i.pc));
+        }
+        let base = *locals_before
+            .get(&i.pc)
+            .ok_or_else(|| format!("no locals depth at {}", i.pc))?;
+        out.insert(
+            i.pc,
+            Callback {
+                end,
+                base,
+                map: i.op == Opcode::Map,
+            },
+        );
+    }
+    Ok(out)
+}
+
+/// Refuses a jump that leaves or enters a callback body. The generated loop is
+/// a C++ block, so such a jump would skip the loop or enter it mid-flight.
+fn jumps_stay_inside(code: &[Ins], bodies: &BTreeMap<usize, Callback>) -> Result<(), String> {
+    for i in code {
+        if !matches!(
+            i.op,
+            Opcode::Jump | Opcode::JumpIfFalse | Opcode::JumpIfNone
+        ) {
+            continue;
+        }
+        let target = usize::try_from(i.args[0]).map_err(|e| e.to_string())?;
+        for (start, body) in bodies {
+            let from = i.pc > *start && i.pc < body.end;
+            let to = target > *start && target < body.end;
+            if from != to {
+                return Err(format!(
+                    "a jump at {} crosses the callback body {start}..{}",
+                    i.pc, body.end
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// One C++ function named `name` computing `body`.
 ///
 /// # Errors
 /// A refusal naming the first unsupported or malformed instruction.
 pub fn function(plan: &Plan, body: Code, name: &str) -> Result<String, String> {
     let code = decode(plan, body)?;
-    let (max_stack, max_locals) = depths(plan, &code)?;
+    let (max_stack, max_locals, locals_before) = depths(plan, &code)?;
+    let bodies = callbacks(&code, &locals_before)?;
+    jumps_stay_inside(&code, &bodies)?;
     let targets: BTreeSet<u64> = code
         .iter()
         .filter(|i| {
@@ -427,10 +507,24 @@ pub fn function(plan: &Plan, body: Code, name: &str) -> Result<String, String> {
     let _ = writeln!(out, "  V st[{}]; int sp = 0;", max_stack.max(1));
     if max_locals > 0 {
         let _ = writeln!(out, "  V lc[{max_locals}]; int lp = 0;");
+        if !bodies.is_empty() {
+            out.push_str("  (void)lp;\n");
+        }
     }
+    let mut open: Vec<(usize, &Callback)> = Vec::new();
     for i in &code {
+        while matches!(open.last(), Some((_, b)) if b.end == i.pc) {
+            if let Some((start, b)) = open.pop() {
+                out.push_str(&close(start, b));
+            }
+        }
         if targets.contains(&(i.pc as u64)) {
             let _ = writeln!(out, "L{}:", i.pc);
+        }
+        if let Some(b) = bodies.get(&i.pc) {
+            out.push_str(&open_loop(i.pc, b));
+            open.push((i.pc, b));
+            continue;
         }
         let _ = writeln!(
             out,
@@ -438,8 +532,36 @@ pub fn function(plan: &Plan, body: Code, name: &str) -> Result<String, String> {
             statement(plan, i).map_err(|e| format!("{name}: {e}"))?
         );
     }
+    while let Some((start, b)) = open.pop() {
+        out.push_str(&close(start, b));
+    }
     out.push_str("  return sp > 0 ? st[sp - 1] : V();\n}\n");
     Ok(out)
+}
+
+/// The head of a callback loop: the list comes off the stack and each run
+/// binds the item and its index.
+fn open_loop(start: usize, b: &Callback) -> String {
+    let (base, end) = (b.base, b.end);
+    format!(
+        "  {{ const V src{start} = st[--sp]; std::vector<V> out{start};\n\
+         \x20   for (size_t k{start} = 0; k{start} < src{start}.size(); ++k{start}) {{\n\
+         \x20     lc[{base}] = (*src{start}.rec)[k{start}];\n\
+         \x20     lc[{base} + 1] = V::num(static_cast<double>(k{start}));\n\
+         \x20     // the callback body, {start}..{end}\n"
+    )
+}
+
+/// The tail of a callback loop: `map` keeps what the body left, `filter`
+/// keeps the item when the body left a true.
+fn close(start: usize, b: &Callback) -> String {
+    let base = b.base;
+    let keep = if b.map {
+        format!("out{start}.push_back(st[--sp]);")
+    } else {
+        format!("if (st[--sp].b) out{start}.push_back(lc[{base}]);")
+    };
+    format!("      {keep}\n    }}\n    st[sp++] = V::list(std::move(out{start}));\n  }}\n")
 }
 
 /// The `rt_vm` opcode for each admitted instruction (`poc/watcher-stream/vm/rt_vm.h`):
@@ -489,6 +611,8 @@ fn vm_op(op: Opcode) -> Result<u8, String> {
         O::JumpIfNone => 40,
         O::Unwrap => 41,
         O::LoadIndex => 42,
+        O::Map => 43,
+        O::Filter => 44,
         other => return Err(format!("the opcode {other:?} is not in the C++ target")),
     })
 }
@@ -502,7 +626,14 @@ fn vm_op(op: Opcode) -> Result<u8, String> {
 /// A refusal naming the first unsupported or malformed instruction.
 pub fn bytecode(plan: &Plan, body: Code, name: &str) -> Result<(String, String), String> {
     let code = decode(plan, body)?;
-    let (max_stack, max_locals) = depths(plan, &code)?;
+    let (max_stack, max_locals, _) = depths(plan, &code)?;
+    // The interpreter's frame is fixed (`kMaxStack` and `kMaxLocals` in
+    // rt_vm.h); the compiled C++ sizes its own and has no such bound.
+    if max_stack > 32 || max_locals > 16 {
+        return Err(format!(
+            "{name}: the interpreter holds 32 stack and 16 locals; this body needs {max_stack} and {max_locals}"
+        ));
+    }
     let index: BTreeMap<u64, usize> = code
         .iter()
         .enumerate()
@@ -523,6 +654,11 @@ pub fn bytecode(plan: &Plan, body: Code, name: &str) -> Result<(String, String),
                     .get(&first)
                     .ok_or_else(|| format!("{name}: no instruction at {first}"))?
                     as u64;
+            }
+            // Where the callback body ends, which is past the last
+            // instruction when the body runs to the end of the code.
+            Opcode::Map | Opcode::Filter => {
+                first = index.get(&first).copied().unwrap_or(code.len()) as u64;
             }
             Opcode::Call => {
                 let (arity, call) = stdlib(first)?;

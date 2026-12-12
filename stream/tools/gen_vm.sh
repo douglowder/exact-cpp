@@ -10,6 +10,6 @@ cargo build --release -q -p plan2cpp
 emit() { PLAN2CPP_VM=1 ./target/release/plan2cpp emit "$1" "$here/build/vmgen/$2_vm.cpp"; }
 for a in metronome motion badge level knob; do emit "apps/$a/app.contract" "$a"; done
 # The rt-test fixtures, so vm_check holds the interpreter to the compiled C++
-# on gated tasks, optional unwrapping and a row's index too.
-for a in tasks options; do emit "rt-test/$a/app.contract" "$a"; done
+# on gated tasks, optional unwrapping, a row's index and `map`/`filter` too.
+for a in tasks options lists; do emit "rt-test/$a/app.contract" "$a"; done
 ls -l "$here/build/vmgen"
