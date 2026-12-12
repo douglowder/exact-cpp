@@ -6,8 +6,9 @@
 # (resources with arguments, on the lookup app in lookup/), anim_check (CSS
 # animations, on the anim app in anim/), task_check (gated tasks, on the tasks
 # app in tasks/), option_check (optional unwrapping and a row's index, on the
-# options app in options/) and list_check (`map` and `filter`, on the lists app
-# in lists/). EXACT is
+# options app in options/), list_check (`map` and `filter`, on the lists app in
+# lists/) and stdlib_check (the pure standard functions, on the stdlib app in
+# stdlib/, against the values Exact's own runner gives). EXACT is
 # Exact's checkout (the `exact` submodule).
 EXACT ?= ../exact
 
@@ -26,8 +27,9 @@ ANIM := anim_check.cpp anim/app_gen.cpp $(CORE)
 TASK := task_check.cpp tasks/app_gen.cpp $(CORE)
 OPTION := option_check.cpp options/app_gen.cpp $(CORE)
 LIST := list_check.cpp lists/app_gen.cpp $(CORE)
+STDLIB := stdlib_check.cpp stdlib/app_gen.cpp $(CORE)
 
-all: build/route_check build/ext_check build/data_check build/lookup_check build/anim_check build/task_check build/option_check build/list_check
+all: build/route_check build/ext_check build/data_check build/lookup_check build/anim_check build/task_check build/option_check build/list_check build/stdlib_check
 
 build/route_check: $(ROUTE) ../rt/src/rt_route.h | build
 	$(CXX) $(CXXFLAGS) -O2 $(ROUTE) -o $@
@@ -77,7 +79,13 @@ build/list_check: $(LIST) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
 build/list_check-san: $(LIST) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
 	$(CXX) $(CXXFLAGS) $(SAN) $(LIST) -o $@
 
-test: build/route_check-san build/ext_check-san build/data_check-san build/lookup_check-san build/anim_check-san build/task_check-san build/option_check-san build/list_check-san
+build/stdlib_check: $(STDLIB) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
+	$(CXX) $(CXXFLAGS) -O2 $(STDLIB) -o $@
+
+build/stdlib_check-san: $(STDLIB) $(wildcard ../rt/src/*.h ../rt/src/*.hpp) | build
+	$(CXX) $(CXXFLAGS) $(SAN) $(STDLIB) -o $@
+
+test: build/route_check-san build/ext_check-san build/data_check-san build/lookup_check-san build/anim_check-san build/task_check-san build/option_check-san build/list_check-san build/stdlib_check-san
 	python3 -I ../tools/route_corpus.py build/route_check-san $(EXACT)/route/tests/corpus.json
 	build/ext_check-san
 	build/data_check-san
@@ -86,6 +94,7 @@ test: build/route_check-san build/ext_check-san build/data_check-san build/looku
 	build/task_check-san
 	build/option_check-san
 	build/list_check-san
+	build/stdlib_check-san
 
 build:
 	mkdir -p build

@@ -22,10 +22,13 @@ enum Op : uint8_t {
   kCommand, kSend, kNativeProps, kReturn, kJumpIfNone, kUnwrap, kLoadIndex, kMap, kFilter,
 };
 
-// Call codes (Ins::a of kCall): 1-7 the pure functions, 50 performanceNow,
-// 100 + n route function n (Ctx::call). Ins::b is the arity.
+// Call codes (Ins::a of kCall): 1-28 the pure functions, 50 performanceNow,
+// 100 + n route function n (Ctx::call). Ins::b is the arity, so the codes of
+// the one-, two- and three-argument functions do not overlap in a dispatch.
 enum CallCode : uint32_t {
-  kToFixed = 1, kMax, kMin, kFloor, kCeil, kRound, kToString, kNow = 50, kRouteBase = 100,
+  kToFixed = 1, kMax, kMin, kFloor, kCeil, kRound, kToString, kLength, kIsEmpty, kTrim, kFirst,
+  kSum, kRange, kFlat, kSin, kCos, kParseNumber, kIncludes, kStartsWith, kEndsWith, kIndexOf, kAt,
+  kJoin, kSplit, kConcatLists, kSlice, kReplaceAll, kSortBy, kNow = 50, kRouteBase = 100,
 };
 
 struct Ins {

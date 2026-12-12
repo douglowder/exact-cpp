@@ -21,6 +21,7 @@ SAN := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize
 CORE := \
   ../rt/src/rt_animation.cpp \
   ../rt/src/rt_value.cpp \
+  ../rt/src/rt_stdlib.cpp \
   ../rt/src/rt_view.cpp \
   ../rt/src/rt_runtime.cpp \
   ../rt/src/rt_host.cpp \

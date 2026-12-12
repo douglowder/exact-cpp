@@ -107,6 +107,27 @@ fn stdlib(id: u64) -> Result<(usize, Call), String> {
         Some(Stdlib::Ceil) => Call::Pure("rt::ceil"),
         Some(Stdlib::Round) => Call::Pure("rt::round"),
         Some(Stdlib::ToString) => Call::Pure("rt::to_string"),
+        Some(Stdlib::Length) => Call::Pure("rt::length"),
+        Some(Stdlib::IsEmpty) => Call::Pure("rt::is_empty"),
+        Some(Stdlib::Trim) => Call::Pure("rt::trim"),
+        Some(Stdlib::First) => Call::Pure("rt::first"),
+        Some(Stdlib::Sum) => Call::Pure("rt::sum"),
+        Some(Stdlib::Range) => Call::Pure("rt::range"),
+        Some(Stdlib::Flat) => Call::Pure("rt::flat"),
+        Some(Stdlib::Sin) => Call::Pure("rt::sin"),
+        Some(Stdlib::Cos) => Call::Pure("rt::cos"),
+        Some(Stdlib::ParseNumber) => Call::Pure("rt::parse_number"),
+        Some(Stdlib::Includes) => Call::Pure("rt::includes"),
+        Some(Stdlib::StartsWith) => Call::Pure("rt::starts_with"),
+        Some(Stdlib::EndsWith) => Call::Pure("rt::ends_with"),
+        Some(Stdlib::IndexOf) => Call::Pure("rt::index_of"),
+        Some(Stdlib::At) => Call::Pure("rt::at"),
+        Some(Stdlib::Join) => Call::Pure("rt::join"),
+        Some(Stdlib::Split) => Call::Pure("rt::split"),
+        Some(Stdlib::Concat) => Call::Pure("rt::concat"),
+        Some(Stdlib::Slice) => Call::Pure("rt::slice"),
+        Some(Stdlib::ReplaceAll) => Call::Pure("rt::replace_all"),
+        Some(Stdlib::SortBy) => Call::Pure("rt::sort_by"),
         Some(Stdlib::PerformanceNow) => Call::Now,
         Some(c) if ROUTE_CALLS.contains(&c.name()) => Call::Route(ordinal),
         other => {
@@ -116,7 +137,7 @@ fn stdlib(id: u64) -> Result<(usize, Call), String> {
         }
     };
     let arity = call.map_or(0, Stdlib::arity);
-    let admitted = if matches!(f, Call::Now) { 0..=0 } else { 1..=2 };
+    let admitted = if matches!(f, Call::Now) { 0..=0 } else { 1..=3 };
     if !admitted.contains(&arity) {
         return Err(format!(
             "the standard function {call:?} with {arity} arguments is not in the C++ target"
@@ -298,7 +319,12 @@ fn call(id: u64) -> Result<String, String> {
     let (arity, f) = stdlib(id)?;
     Ok(match (f, arity) {
         (Call::Pure(f), 1) => format!("st[sp - 1] = {f}(st[sp - 1]);"),
-        (Call::Pure(f), _) => format!("{{ V rhs = st[--sp]; st[sp - 1] = {f}(st[sp - 1], rhs); }}"),
+        (Call::Pure(f), 2) => {
+            format!("{{ V rhs = st[--sp]; st[sp - 1] = {f}(st[sp - 1], rhs); }}")
+        }
+        (Call::Pure(f), _) => format!(
+            "{{ V arg3 = st[--sp]; V arg2 = st[--sp]; st[sp - 1] = {f}(st[sp - 1], arg2, arg3); }}"
+        ),
         (Call::Route(n), 1) => format!("st[sp - 1] = c.call({n}, &st[sp - 1], 1);"),
         (Call::Route(n), _) => format!("--sp; st[sp - 1] = c.call({n}, &st[sp - 1], 2);"),
         (Call::Now, _) => "st[sp++] = c.now();".into(),
@@ -617,6 +643,42 @@ fn vm_op(op: Opcode) -> Result<u8, String> {
     })
 }
 
+/// The interpreter's code for a pure runtime function (`CallCode` in
+/// rt_vm.h), which stands in for its address in a plan blob.
+fn vm_call(f: &str) -> Option<u64> {
+    Some(match f {
+        "rt::to_fixed" => 1,
+        "rt::max" => 2,
+        "rt::min" => 3,
+        "rt::floor" => 4,
+        "rt::ceil" => 5,
+        "rt::round" => 6,
+        "rt::to_string" => 7,
+        "rt::length" => 8,
+        "rt::is_empty" => 9,
+        "rt::trim" => 10,
+        "rt::first" => 11,
+        "rt::sum" => 12,
+        "rt::range" => 13,
+        "rt::flat" => 14,
+        "rt::sin" => 15,
+        "rt::cos" => 16,
+        "rt::parse_number" => 17,
+        "rt::includes" => 18,
+        "rt::starts_with" => 19,
+        "rt::ends_with" => 20,
+        "rt::index_of" => 21,
+        "rt::at" => 22,
+        "rt::join" => 23,
+        "rt::split" => 24,
+        "rt::concat" => 25,
+        "rt::slice" => 26,
+        "rt::replace_all" => 27,
+        "rt::sort_by" => 28,
+        _ => return None,
+    })
+}
+
 /// `body` as an `rt_vm::Ins` table named `kBC_<name>` and its `rt_vm::Body`
 /// row (`{fn, code, count, max_stack, max_locals}`): the plan's own
 /// instructions with jump targets as instruction indexes, record sizes and
@@ -663,14 +725,9 @@ pub fn bytecode(plan: &Plan, body: Code, name: &str) -> Result<(String, String),
             Opcode::Call => {
                 let (arity, call) = stdlib(first)?;
                 first = match call {
-                    Call::Pure("rt::to_fixed") => 1,
-                    Call::Pure("rt::max") => 2,
-                    Call::Pure("rt::min") => 3,
-                    Call::Pure("rt::floor") => 4,
-                    Call::Pure("rt::ceil") => 5,
-                    Call::Pure("rt::round") => 6,
-                    Call::Pure("rt::to_string") => 7,
-                    Call::Pure(other) => return Err(format!("{name}: no vm call for {other}")),
+                    Call::Pure(f) => {
+                        vm_call(f).ok_or_else(|| format!("{name}: no vm call for {f}"))?
+                    }
                     Call::Now => 50,
                     Call::Route(route) => 100 + u64::from(route),
                 };

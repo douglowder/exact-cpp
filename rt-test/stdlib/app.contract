@@ -1,0 +1,43 @@
+// The app stdlib_check runs: every pure standard function the C++ target
+// admits, over text with astral and accented characters, so the values can be
+// compared with what Exact's own runner gives (rt-test/stdlib/reference.json).
+component Stdlib
+  derive words = ["pear", "fig", "apple"]
+  derive nums = [3, 1, 2]
+  derive text = "  Héllo, wörld 😀  "
+  derive trimmed = text.trim()
+  derive size = trimmed.length
+  derive blank = "".isEmpty()
+  derive filled = words.isEmpty()
+  derive hasWorld = trimmed.includes("wörld")
+  derive startsH = trimmed.startsWith("Héllo")
+  derive endsGrin = trimmed.endsWith("😀")
+  derive whereComma = trimmed.indexOf(",")
+  derive whereNone = trimmed.indexOf("zz")
+  derive cut = trimmed.slice(1, 6)
+  derive tail = trimmed.slice(-3)
+  derive halved = trimmed.slice(14, 15)
+  derive louder = trimmed.replaceAll("l", "L")
+  derive bracketed = "a-b".replaceAll("-", "[$&]")
+  derive units = "ab😀".split("")
+  derive parts = "a,b,,c".split(",")
+  derive joined = words.join(" | ")
+  derive both = words.concat(["kiwi"])
+  derive firstWord = first(words)
+  derive lastWord = words.at(-1)
+  derive missing = words.at(9)
+  derive total = sum(nums)
+  derive counted = range(4)
+  derive flattened = [[1], [2, 3], []].flat()
+  derive sorted = sortBy(words, w => w, "asc")
+  derive down = sortBy(nums, n => n, "desc")
+  derive listed = words.includes("fig")
+  derive listIndex = words.indexOf("fig")
+  derive window = words.slice(1, 3)
+  derive wave = sin(0.5)
+  derive swing = cos(0.5)
+  derive parsed = parseNumber("  -12.5e2 ")
+  derive unparsed = parseNumber("12px")
+  view
+    column testId="stdlib"
+      text joined testId="joined"

@@ -108,15 +108,43 @@ static V exec(const Ins* code, uint32_t from, uint32_t to, rt::Ctx& c, V* st, in
             case kCeil: x = rt::ceil(x); break;
             case kRound: x = rt::round(x); break;
             case kToString: x = rt::to_string(x); break;
+            case kLength: x = rt::length(x); break;
+            case kIsEmpty: x = rt::is_empty(x); break;
+            case kTrim: x = rt::trim(x); break;
+            case kFirst: x = rt::first(x); break;
+            case kSum: x = rt::sum(x); break;
+            case kRange: x = rt::range(x); break;
+            case kFlat: x = rt::flat(x); break;
+            case kSin: x = rt::sin(x); break;
+            case kCos: x = rt::cos(x); break;
+            case kParseNumber: x = rt::parse_number(x); break;
             default: x = V(); break;
           }
-        } else {
+        } else if (i.b == 2) {
           V rhs = st[--sp];
           V& x = st[sp - 1];
           switch (i.a) {
             case kToFixed: x = rt::to_fixed(x, rhs); break;
             case kMax: x = rt::max(x, rhs); break;
             case kMin: x = rt::min(x, rhs); break;
+            case kIncludes: x = rt::includes(x, rhs); break;
+            case kStartsWith: x = rt::starts_with(x, rhs); break;
+            case kEndsWith: x = rt::ends_with(x, rhs); break;
+            case kIndexOf: x = rt::index_of(x, rhs); break;
+            case kAt: x = rt::at(x, rhs); break;
+            case kJoin: x = rt::join(x, rhs); break;
+            case kSplit: x = rt::split(x, rhs); break;
+            case kConcatLists: x = rt::concat(x, rhs); break;
+            default: x = V(); break;
+          }
+        } else {
+          V third = st[--sp];
+          V second = st[--sp];
+          V& x = st[sp - 1];
+          switch (i.a) {
+            case kSlice: x = rt::slice(x, second, third); break;
+            case kReplaceAll: x = rt::replace_all(x, second, third); break;
+            case kSortBy: x = rt::sort_by(x, second, third); break;
             default: x = V(); break;
           }
         }
