@@ -8,11 +8,12 @@ namespace rt_vm {
 
 using rt::V;
 
-V run(const Ins* code, uint32_t count, rt::Ctx& c) {
-  V st[kMaxStack];
-  V lc[kMaxLocals];
-  int sp = 0, lp = 0;
-  for (uint32_t pc = 0; pc < count;) {
+// Runs `code[from..to)` on the frame `st`/`lc`. A `map` or `filter` callback
+// runs its body this way for each item, with the item and its index bound as
+// the next two locals, which is how plan2cpp's C++ loop runs it.
+static V exec(const Ins* code, uint32_t from, uint32_t to, rt::Ctx& c, V* st, int& sp, V* lc,
+              int lp) {
+  for (uint32_t pc = from; pc < to;) {
     const Ins& i = code[pc++];
     switch (i.op) {
       case kNumber: st[sp++] = V::num(i.n); break;
@@ -65,6 +66,27 @@ V run(const Ins* code, uint32_t count, rt::Ctx& c) {
       case kJumpIfNone:  // the option stays on the stack for the arm that takes it
         if (st[sp - 1].k == V::K::None) pc = i.a;
         break;
+      case kMap:
+      case kFilter: {
+        const V src = st[--sp];
+        std::vector<V> out;
+        const size_t n = src.size();
+        for (size_t k = 0; k < n; ++k) {
+          if (lp + 2 > kMaxLocals) return V();
+          lc[lp] = (*src.rec)[k];
+          lc[lp + 1] = V::num(static_cast<double>(k));
+          exec(code, pc, i.a, c, st, sp, lc, lp + 2);
+          const V got = st[--sp];
+          if (i.op == kMap) {
+            out.push_back(got);
+          } else if (got.b) {
+            out.push_back(lc[lp]);
+          }
+        }
+        st[sp++] = V::list(std::move(out));
+        pc = i.a;
+        break;
+      }
       case kUnwrap: break;  // unwrap(some(v)): the runtime holds it as v itself
       case kLoadIndex: st[sp++] = c.index(i.a); break;
       case kStoreSlot: c.write(i.a, st[--sp]); break;
@@ -124,6 +146,13 @@ V run(const Ins* code, uint32_t count, rt::Ctx& c) {
     }
   }
   return sp > 0 ? st[sp - 1] : V();
+}
+
+V run(const Ins* code, uint32_t count, rt::Ctx& c) {
+  V st[kMaxStack];
+  V lc[kMaxLocals];
+  int sp = 0;
+  return exec(code, 0, count, c, st, sp, lc, 0);
 }
 
 }  // namespace rt_vm

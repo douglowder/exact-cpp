@@ -1,0 +1,18 @@
+// The app list_check runs: `map` and `filter` over a list, a callback that
+// reads the item's index, a callback that closes over state, and a `map`
+// nested inside another.
+component Lists
+  state factor = 2
+  derive nums = [1, 2, 3, 4]
+  derive doubled = nums.map(n => n * factor)
+  derive evens = nums.filter(n => n % 2 == 0)
+  derive tagged = nums.map((n, i) => `${i}:${n}`)
+  derive grid = nums.map(n => nums.map(m => n * m))
+  action bump
+    factor = factor + 1
+  view
+    column testId="lists"
+      for t, i in tagged key=t
+        text t testId="tag"
+      button press=bump appearance="none" testId="bump"
+        text "bump"
