@@ -100,6 +100,7 @@ struct Scope {
   int arm = -1;  // the plan arm; -1 for the root
   Scope* parent = nullptr;
   V item;        // an `each` row's item
+  double index = 0;  // its 0-based position in the list
   std::vector<std::pair<uint16_t, V>> slots;
 };
 
@@ -115,6 +116,8 @@ struct Ctx {
   V param(uint64_t i);
   // The item of the region frame `depth` frames out from the innermost.
   V item(uint64_t depth);
+  // Its position in the list, as `for … , i in` reads it.
+  V index(uint64_t depth);
   void write(uint64_t i, const V& v);
   void command(const char* name, const V* args, int argc);
   // A route standard function (open … encodeRouteSegment) on `argc` args.

@@ -138,7 +138,7 @@ class View {
   };
   void build(int parent_inst, int parent_node, int arm, Scope* scope, const std::string& path);
   int add(int node, Scope* scope, int parent_inst, const std::string& path);
-  Scope* scope_at(const std::string& path, int arm, Scope* parent, const V& item);
+  Scope* scope_at(const std::string& path, int arm, Scope* parent, const V& item, double index = 0);
   // One animation playing on a node: started at `start_ms`; a paused one
   // holds local time `held_ms`.
   struct Run {

@@ -1,0 +1,25 @@
+// The app option_check runs: an inline `match` on an option in a derive, a
+// `match` statement on one in an action, and a `for` region that reads each
+// row's index.
+fn pick(i: number): option<string> = i == 0 ? some("zero") : (i == 1 ? some("one") : none)
+
+component Options
+  state chosen = 0
+  state picked = "start"
+  derive items = ["a", "b", "c"]
+  derive found = match pick(chosen) { case some(v) => `got ${v}`, case none => "none" }
+  action next
+    chosen = chosen + 1
+    match pick(chosen)
+      case some(v)
+        picked = v
+      case none
+        picked = ""
+  view
+    column testId="options"
+      text found testId="found"
+      text picked testId="picked"
+      for item, i in items key=item
+        text `${i}:${item}` testId="row"
+      button press=next appearance="none" testId="next"
+        text "next"

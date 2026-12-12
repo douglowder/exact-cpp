@@ -62,6 +62,11 @@ V run(const Ins* code, uint32_t count, rt::Ctx& c) {
       case kJumpIfFalse:
         if (!st[--sp].b) pc = i.a;
         break;
+      case kJumpIfNone:  // the option stays on the stack for the arm that takes it
+        if (st[sp - 1].k == V::K::None) pc = i.a;
+        break;
+      case kUnwrap: break;  // unwrap(some(v)): the runtime holds it as v itself
+      case kLoadIndex: st[sp++] = c.index(i.a); break;
       case kStoreSlot: c.write(i.a, st[--sp]); break;
       case kPop: --sp; break;
       case kBindLocal: lc[lp++] = st[--sp]; break;

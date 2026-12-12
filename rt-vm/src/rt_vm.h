@@ -19,7 +19,7 @@ enum Op : uint8_t {
   kNumber = 1, kBool, kStr, kNone, kLoadSlot, kLoadDerive, kLoadResource, kLoadParam, kLoadLocal,
   kLoadItem, kField, kRecord, kList, kNot, kNeg, kSome, kAdd, kSub, kMul, kDiv, kRem, kEq, kNe, kLt,
   kLe, kGt, kGe, kConcat, kJump, kJumpIfFalse, kStoreSlot, kPop, kBindLocal, kDropLocal, kCall,
-  kCommand, kSend, kNativeProps, kReturn,
+  kCommand, kSend, kNativeProps, kReturn, kJumpIfNone, kUnwrap, kLoadIndex,
 };
 
 // Call codes (Ins::a of kCall): 1-7 the pure functions, 50 performanceNow,

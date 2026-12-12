@@ -148,8 +148,9 @@ fn effect(plan: &Plan, i: &Ins) -> Result<(usize, usize, isize), String> {
         | O::LoadResource
         | O::LoadParam
         | O::LoadItem
+        | O::LoadIndex
         | O::LoadLocal => (0, 1, 0),
-        O::Field | O::Not | O::Neg | O::Some => (1, 1, 0),
+        O::Field | O::Not | O::Neg | O::Some | O::Unwrap => (1, 1, 0),
         O::Add
         | O::Sub
         | O::Mul
@@ -163,7 +164,7 @@ fn effect(plan: &Plan, i: &Ins) -> Result<(usize, usize, isize), String> {
         | O::Ge
         | O::Concat => (2, 1, 0),
         O::JumpIfFalse | O::StoreSlot | O::Pop => (1, 0, 0),
-        O::Jump | O::Return => (0, 0, 0),
+        O::Jump | O::Return | O::JumpIfNone => (0, 0, 0),
         O::BindLocal => (1, 0, 1),
         O::DropLocal => (0, 0, -1),
         O::Call => (stdlib(i.args[0])?.0, 1, 0),
@@ -203,10 +204,10 @@ fn depths(plan: &Plan, code: &[Ins]) -> Result<(usize, usize), String> {
             .ok_or_else(|| format!("locals underflow at {}", i.pc))?;
         (max_stack, max_locals) = (max_stack.max(stack), max_locals.max(locals));
         match i.op {
-            Opcode::Jump | Opcode::JumpIfFalse => {
+            Opcode::Jump | Opcode::JumpIfFalse | Opcode::JumpIfNone => {
                 let target = usize::try_from(i.args[0]).map_err(|e| e.to_string())?;
                 at.insert(target, (stack, locals));
-                live = i.op == Opcode::JumpIfFalse;
+                live = i.op != Opcode::Jump;
             }
             Opcode::Return => live = false,
             _ => {}
@@ -229,6 +230,7 @@ fn statement(plan: &Plan, i: &Ins) -> Result<String, String> {
         O::LoadParam => format!("st[sp++] = c.param({a});"),
         O::LoadLocal => format!("st[sp++] = lc[{a}];"),
         O::LoadItem => format!("st[sp++] = c.item({a});"),
+        O::LoadIndex => format!("st[sp++] = c.index({a});"),
         O::Field => format!("st[sp - 1] = st[sp - 1].field({a});"),
         O::Record | O::List => {
             let (n, make) = if i.op == O::Record {
@@ -241,6 +243,7 @@ fn statement(plan: &Plan, i: &Ins) -> Result<String, String> {
         O::Not => "st[sp - 1] = V::boolean(!st[sp - 1].b);".into(),
         O::Neg => "st[sp - 1] = V::num(-st[sp - 1].n);".into(),
         O::Some => "// some(v): the runtime holds it as v itself.".into(),
+        O::Unwrap => "// unwrap(some(v)): the runtime holds it as v itself.".into(),
         O::Add
         | O::Sub
         | O::Mul
@@ -258,6 +261,8 @@ fn statement(plan: &Plan, i: &Ins) -> Result<String, String> {
         }
         O::Jump => format!("goto L{a};"),
         O::JumpIfFalse => format!("if (!st[--sp].b) goto L{a};"),
+        // The option stays on the stack for whichever arm takes it.
+        O::JumpIfNone => format!("if (st[sp - 1].k == V::K::None) goto L{a};"),
         O::StoreSlot => format!("c.write({a}, st[--sp]);"),
         O::Pop => "--sp;".into(),
         O::BindLocal => "lc[lp++] = st[--sp];".into(),
@@ -410,7 +415,12 @@ pub fn function(plan: &Plan, body: Code, name: &str) -> Result<String, String> {
     let (max_stack, max_locals) = depths(plan, &code)?;
     let targets: BTreeSet<u64> = code
         .iter()
-        .filter(|i| matches!(i.op, Opcode::Jump | Opcode::JumpIfFalse))
+        .filter(|i| {
+            matches!(
+                i.op,
+                Opcode::Jump | Opcode::JumpIfFalse | Opcode::JumpIfNone
+            )
+        })
         .map(|i| i.args[0])
         .collect();
     let mut out = format!("static V {name}(Ctx& c) {{\n  (void)c;\n");
@@ -476,6 +486,9 @@ fn vm_op(op: Opcode) -> Result<u8, String> {
         O::Send => 37,
         O::NativeProps => 38,
         O::Return => 39,
+        O::JumpIfNone => 40,
+        O::Unwrap => 41,
+        O::LoadIndex => 42,
         other => return Err(format!("the opcode {other:?} is not in the C++ target")),
     })
 }
@@ -505,7 +518,7 @@ pub fn bytecode(plan: &Plan, body: Code, name: &str) -> Result<(String, String),
             Opcode::Number => number_literal = number(ins.number)?,
             Opcode::Str => text_literal = cpp_string(text(plan, first)?),
             Opcode::Record => second = record_fields(plan, first)? as u64,
-            Opcode::Jump | Opcode::JumpIfFalse => {
+            Opcode::Jump | Opcode::JumpIfFalse | Opcode::JumpIfNone => {
                 first = *index
                     .get(&first)
                     .ok_or_else(|| format!("{name}: no instruction at {first}"))?
