@@ -13,7 +13,7 @@ INC := -I. -I$(EXACT_CPP)/stream-proto/src -I$(EXACT_CPP)/rt-vm/src -I$(EXACT_CP
 CXXFLAGS := -std=c++17 -O2 $(WARN) $(INC)
 
 R := $(EXACT_CPP)/rt/src
-CORE := $(R)/rt_animation.cpp $(R)/rt_value.cpp $(R)/rt_view.cpp $(R)/rt_runtime.cpp $(R)/rt_host.cpp \
+CORE := $(R)/rt_animation.cpp $(R)/rt_value.cpp $(R)/rt_stdlib.cpp $(R)/rt_view.cpp $(R)/rt_runtime.cpp $(R)/rt_host.cpp \
   $(R)/rt_board.cpp $(R)/rt_canvas.cpp $(R)/rt_route.cpp $(R)/rt_router.cpp $(R)/rt_transport.cpp \
   $(EXACT_CPP)/rt-mac/rt_mac.cpp $(EXACT_CPP)/rt-mac/speaker_mac.cpp $(EXACT_CPP)/rt-mac/gfx_fonts.cpp
 LDFLAGS := -framework AudioToolbox -framework CoreFoundation -framework IOKit -lz
@@ -32,7 +32,8 @@ APP_knob := $(VMGEN)/knob_vm.cpp knob_app.cpp
 APP_tasks := $(VMGEN)/tasks_vm.cpp tasks_app.cpp
 APP_options := $(VMGEN)/options_vm.cpp options_app.cpp
 APP_lists := $(VMGEN)/lists_vm.cpp lists_app.cpp
-APPS := level badge metronome motion knob tasks options lists
+APP_stdlib := $(VMGEN)/stdlib_vm.cpp stdlib_app.cpp
+APPS := level badge metronome motion knob tasks options lists stdlib
 
 BIN := build/host
 V := $(EXACT_CPP)/rt-vm/src

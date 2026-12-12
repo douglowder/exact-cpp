@@ -64,7 +64,7 @@ Dim dim(const V& v) {
   return d;
 }
 
-float length(const V& v) {
+float css_length(const V& v) {
   const Dim d = dim(v);
   return std::isnan(d.v) || d.pct ? 0 : d.v;
 }
@@ -182,13 +182,13 @@ void apply_style(Box& b, S row, const V& v, const App& app) {
     case S::Bottom: b.bottom = none ? Dim() : dim(v); break;
     case S::Left: b.left = none ? Dim() : dim(v); break;
     case S::PaddingTop: case S::PaddingRight: case S::PaddingBottom: case S::PaddingLeft:
-      b.pad[static_cast<int>(row) - static_cast<int>(S::PaddingTop)] = none ? 0 : length(v);
+      b.pad[static_cast<int>(row) - static_cast<int>(S::PaddingTop)] = none ? 0 : css_length(v);
       break;
     case S::MarginTop: case S::MarginRight: case S::MarginBottom: case S::MarginLeft:
-      b.margin[static_cast<int>(row) - static_cast<int>(S::MarginTop)] = none ? 0 : length(v);
+      b.margin[static_cast<int>(row) - static_cast<int>(S::MarginTop)] = none ? 0 : css_length(v);
       break;
-    case S::RowGap: b.row_gap = none ? 0 : length(v); break;
-    case S::ColumnGap: b.column_gap = none ? 0 : length(v); break;
+    case S::RowGap: b.row_gap = none ? 0 : css_length(v); break;
+    case S::ColumnGap: b.column_gap = none ? 0 : css_length(v); break;
     case S::Opacity: b.opacity = none ? 1 : std::min(1.0f, std::max(0.0f, static_cast<float>(v.n))); break;
     case S::LineHeight: b.line_height = line_height(v); break;
     case S::FontFamily: b.family = none ? -1 : static_cast<int>(v.n); break;
@@ -206,7 +206,7 @@ void apply_style(Box& b, S row, const V& v, const App& app) {
     case S::Display: b.flex = v.s == "flex"; b.hidden = v.s == "none"; break;
     case S::BoxSizing: b.border_box = v.s == "border-box"; break;
     case S::BorderWidthTop: case S::BorderWidthRight: case S::BorderWidthBottom: case S::BorderWidthLeft:
-      b.border[static_cast<int>(row) - static_cast<int>(S::BorderWidthTop)] = none ? 0 : length(v);
+      b.border[static_cast<int>(row) - static_cast<int>(S::BorderWidthTop)] = none ? 0 : css_length(v);
       break;
     case S::BorderStyleTop: case S::BorderStyleRight: case S::BorderStyleBottom: case S::BorderStyleLeft:
       b.border_on[static_cast<int>(row) - static_cast<int>(S::BorderStyleTop)] = !none && v.s != "none" && v.s != "hidden";
@@ -215,9 +215,9 @@ void apply_style(Box& b, S row, const V& v, const App& app) {
     case S::BorderColorTop: case S::BorderColorRight: case S::BorderColorBottom: case S::BorderColorLeft:
       b.border_color[static_cast<int>(row) - static_cast<int>(S::BorderColorTop)] = none ? -1 : parse_color(v, app);
       break;
-    case S::BorderRadiusTopLeft: b.radius = none ? 0 : length(v); break;
+    case S::BorderRadiusTopLeft: b.radius = none ? 0 : css_length(v); break;
     case S::BorderRadiusTopRight: case S::BorderRadiusBottomRight: case S::BorderRadiusBottomLeft: break;
-    case S::FontSize: b.font_size = none ? NAN : length(v); break;
+    case S::FontSize: b.font_size = none ? NAN : css_length(v); break;
     case S::FontWeight: b.weight = none ? 0 : static_cast<int>(v.n); break;
     case S::TextAlign:
       b.text_align = v.s == "center" ? 1 : (v.s == "right" || v.s == "end") ? 2 : none ? -1 : 0;

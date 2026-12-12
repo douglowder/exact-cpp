@@ -63,10 +63,11 @@ In a clone made without `--recursive`, run `git submodule update --init --recurs
 | `rt-vm/` | Runs a plan that arrives at run time: `rt_vm` interprets the bytecode `plan2cpp` writes with `PLAN2CPP_VM` set, and `plan_blob` writes and reads an app as one byte string. An Arduino library; a board that only shows a host's pixels needs none of it |
 | `stream-proto/` | The packet protocol between a host and a board that shows its screen, as one header shared by both. An Arduino library |
 | `stream/` | `exact-stream`, the Mac host that runs an app and streams it to such a board, as pixels or as a plan; `vm_check` (compiled against interpreted, frame for frame) and `vm_bench` (their time and a plan's memory) |
-| `rt-test/` | `route_check` (the C++ route port against Exact's route corpus), `ext_check` (extension binding), `data_check` (`data-*` props, on the test app in `marks/`), `lookup_check` (resources with arguments and placeholders, on the test app in `lookup/`) `anim_check` (CSS animations, on the test app in `anim/`, against Exact's motion crate) `task_check` (gated tasks, on the test app in `tasks/`) `option_check` (optional unwrapping and a row's index, on the test app in `options/`) and `list_check` (`map` and `filter`, on the test app in `lists/`) |
+| `rt-test/` | `route_check` (the C++ route port against Exact's route corpus), `ext_check` (extension binding), `data_check` (`data-*` props, on the test app in `marks/`), `lookup_check` (resources with arguments and placeholders, on the test app in `lookup/`), `anim_check` (CSS animations, on the test app in `anim/`, against Exact's motion crate), `task_check` (gated tasks, on the test app in `tasks/`), `option_check` (optional unwrapping and a row's index, on the test app in `options/`), `list_check` (`map` and `filter`, on the test app in `lists/`) and `stdlib_check` (the standard functions, on the test app in `stdlib/`, against `stdlib-ref`) |
 | `level-data/`, `level-tests/` | The level app on Exact's runner (the IMU attitude filter; keys, touch, hysteresis, leak): the reference behavior |
 | `badge-ref/` | Runs a script of the badge app on Exact's runner: the reference for routes |
 | `sound-ref/` | Runs a script of an app with sounds on Exact's runner: the reference for the voices |
+| `stdlib-ref/` | Boots an app on Exact's runner and writes each derive as the agent prints it: the reference for the standard functions |
 | `comparison/` | The references the Mac checks use: `planb.json` and the PNGs (a recorded Stopwatch run of the level app), `badge-runner.json`, `badge-pages/`, `metronome-runner.json` |
 | `tools/` | `agent.py` (drives an app over a serial port or the Mac's pseudo-terminal), `compare.py`, the checks, `badge_profile.py`, `make_clicks.py` |
 | `VERSIONS.md` | Pinned tools and crates |
@@ -167,12 +168,12 @@ things compile and behave differently from Exact's runner; they are listed below
 - Code: refreshing a resource, and the pending and failed states of resources and mutations (the
   opcodes `Refresh`, `PendingResource`, `PendingMutation`, `FailedResource`, `FailureResource`,
   `FailedMutation` and `FailureMutation`).
-- Standard functions other than `toFixed`, `max`, `min`, `floor`, `ceil`, `round`, `toString`,
-  `performanceNow` and the route functions (`open`, `push`, `replace`, `back`, `select`, `go`,
-  `stack`, `top`, `depth`, `params`, `searchParam`, `encodeURIComponent`, `encodeRouteSegment`,
-  `fragment`). Among those refused: `length`, `isEmpty`, `includes`, `join`, `split`, `slice`,
-  `trim`, `formatTime`, `formatDate`, `formatNumber`, `parseNumber`, `sin`, `cos`, `sum`,
-  `sortBy`, `range` and `t`.
+- Standard functions that need a linked capability or the host's layout: `formatTime`,
+  `formatDate`, `formatDay`, `formatNumber`, `formatDecimal` and `calendarDiff` (dates, numbers
+  and locales), `toLowerCase` and `toUpperCase` (the Unicode case tables), `t` (localized texts),
+  and `frame`, `measure`, `rangeFrame`, `elementFromPoint`, `elementsFromPoint`,
+  `querySelectorAll` and `sharedFiles` (a laid-out view, or the host). The rest of the roster
+  runs.
 - Regions: `match`, and a `for` region with more than one arm (`match` is also the only source
   of the opcode `LoadBound`). A late child slot.
 - Tasks that are keyed or run per frame; plain and gated (`when`) intervals and `once` run.
@@ -217,6 +218,11 @@ things compile and behave differently from Exact's runner; they are listed below
   plan2cpp reads only the plan's string literals.
 - A board has one color scheme at a time (white text on black by default); `light-dark()` does
   not follow it.
+- Strings order by their UTF-8 bytes, which is UTF-16 order except across surrogate pairs, so `<`
+  and `sortBy` can order two astral strings differently from the runner. Text is counted and cut
+  in UTF-16 code units, as the web counts it, so `length`, `slice`, `indexOf` and `split` agree.
+- `sin` and `cos` use the board's own `libm`. Exact's runners pin theirs so every native target
+  gives the same bits; a board's may differ in the last bits.
 - Hatches are left out: the node shows as it would on a platform without one.
 
 ### Needs a host extension

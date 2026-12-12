@@ -61,6 +61,28 @@ V ceil(const V& a);
 V round(const V& a);
 V to_fixed(const V& x, const V& digits);
 V to_string(const V& a);
+// The roster's pure standard functions (rt_stdlib.cpp). A string is counted
+// and indexed in UTF-16 code units, as the web counts it.
+V length(const V& x);
+V is_empty(const V& x);
+V trim(const V& x);
+V first(const V& x);
+V at(const V& x, const V& i);
+V sum(const V& x);
+V range(const V& x);
+V flat(const V& x);
+V sin(const V& x);
+V cos(const V& x);
+V parse_number(const V& x);
+V includes(const V& x, const V& y);
+V starts_with(const V& x, const V& y);
+V ends_with(const V& x, const V& y);
+V index_of(const V& x, const V& y);
+V join(const V& x, const V& sep);
+V split(const V& x, const V& sep);
+V slice(const V& x, const V& from, const V& to);
+V replace_all(const V& x, const V& find, const V& with);
+V sort_by(const V& x, const V& keys, const V& descending);
 bool equal(const V& a, const V& b);
 // JavaScript's Number::toString, as the runner prints numbers.
 std::string number_text(double x);

@@ -2,7 +2,7 @@
 # checked against). Exact is the `exact` submodule beside them.
 [workspace]
 resolver = "2"
-members = ["level-data", "level-tests", "plan2cpp", "badge-ref", "sound-ref"]
+members = ["level-data", "level-tests", "plan2cpp", "badge-ref", "sound-ref", "stdlib-ref"]
 # Exact's crates belong to Exact's own workspace (its root manifest gives their edition).
 exclude = ["exact"]
 
