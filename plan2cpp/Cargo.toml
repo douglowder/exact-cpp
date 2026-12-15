@@ -2,21 +2,21 @@
 name = "plan2cpp"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.97"
+rust-version = "1.100"
 description = "Compiles an Exact plan to app-specific C++ over the exact_rt runtime"
 publish = false
 
 [dependencies]
 contract = { path = "../exact/contract/cli" }
-exact-kernel = { path = "../exact/kernel" }
+exact-schema = { path = "../exact/kernel/schema" }
 exact-motion = { path = "../exact/motion" }
 exact-plan = { path = "../exact/plan" }
-exact-runner = { path = "../exact/runner" }
-# The versions Exact itself locks, for its text and image hosts.
+# The version Exact itself locks, for its image host.
 png = "=0.18.1"
+# Glyph shaping and rasterization for the baked font atlases; plan2cpp's own.
 swash = "=0.2.10"
 # Extension files: the versions Exact locks.
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 sha2 = "=0.10.9"
 
 [lints.clippy]

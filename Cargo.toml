@@ -1,11 +1,9 @@
-# Host workspace: plan2cpp, and the apps on Exact's runner (the references the C++ target is
+# Host workspace: plan2cpp, and the apps on Exact's engine (the references the C++ target is
 # checked against). Exact is the `exact` submodule beside them.
 [workspace]
 resolver = "2"
-members = ["level-data", "level-tests", "plan2cpp", "badge-ref", "sound-ref", "stdlib-ref"]
+members = ["plan2cpp"]
 # Exact's crates belong to Exact's own workspace (its root manifest gives their edition).
-exclude = ["exact"]
-
-# Exact's vendored crates, as Exact's own workspace patches them in.
-[patch.crates-io]
-taffy = { path = "exact/vendor/taffy" }
+# The reference crates are still on the old `exact-runner`, which Exact no longer has; they
+# rejoin the workspace once they are ported to the `CoreEngine` harness.
+exclude = ["exact", "level-data", "level-tests", "badge-ref", "sound-ref", "stdlib-ref"]

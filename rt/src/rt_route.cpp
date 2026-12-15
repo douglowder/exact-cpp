@@ -256,7 +256,8 @@ std::string location_of(const std::string& href) {
     location = canonical(input);
   } else if (lower(s->first) != "http" && lower(s->first) != "https") {
     const std::string& after = s->second;
-    location = path_query("/" + (starts_with(after, "//") ? after.substr(2) : after));
+    const std::string rest = starts_with(after, "//") ? after.substr(2) : after;
+    location = path_query(starts_with(rest, "/") ? rest : "/" + rest);
   } else {
     const std::string& after = s->second;
     size_t a = after.find_first_not_of("/\\");
@@ -517,10 +518,14 @@ Result open(const Table& t, const Router& r, const std::string& location) {
   if (out.tabs.empty()) {
     for (size_t root : t.roots()) {
       const Route& route = t.routes()[root];
+      // The location's own tab is seeded at its chain's root visit, so a launch
+      // at `/?q=a` spends the ids a launch at `/` does.
+      const Destination seed =
+          chain.front().name == route.name
+              ? chain.front()
+              : Destination{route.name, canonical(route.pattern), route.name, t.empty_params()};
       Entry e;
-      if (!mint(out.next, Destination{route.name, canonical(route.pattern), route.name, t.empty_params()}, e)) {
-        return refuse(r, kExhausted);
-      }
+      if (!mint(out.next, seed, e)) return refuse(r, kExhausted);
       out.tabs.push_back(Tab{route.name, {std::move(e)}});
     }
   }
@@ -582,13 +587,22 @@ Result replace(const Table& t, const Router& r, const std::string& location) {
   if (!d) return refuse(r, no_match(location));
   std::optional<size_t> index = selected(r);
   if (!index) return refuse(r, kNoSelected);
-  if (r.tabs[*index].stack.size() == 1 && d->name != r.tabs[*index].name) {
+  if (r.tabs[*index].stack.size() == 1 && d->name != r.tabs[*index].stack[0].name) {
     return refuse(r, "replace cannot change the tab's root route");
   }
   Router out = r;
   if (out.tabs[*index].stack.empty()) return refuse(r, "router has no top");
   Entry& old = out.tabs[*index].stack.back();
-  old = Entry{old.id, d->name, d->url, d->tab, d->params, fragment_of(location)};
+  // A query-only or fragment-only update rides on the visit; a different entity
+  // (route name or any path parameter) is a visit of its own.
+  Entry replacement;
+  if (old.name == d->name && old.params == d->params) {
+    replacement = Entry{old.id, d->name, d->url, d->tab, d->params, fragment_of(location)};
+  } else {
+    if (!mint(out.next, *d, replacement)) return refuse(r, kExhausted);
+    replacement.fragment = fragment_of(location);
+  }
+  old = std::move(replacement);
   return Result{std::move(out), std::nullopt};
 }
 

@@ -5,8 +5,8 @@
 use std::fmt::Write;
 use std::path::Path;
 
-use exact_kernel::{NodeType, PropId, StyleId};
-use exact_plan::{BindingKind, Code, EventKind, Plan, RegionKind, TypeKind};
+use exact_plan::{BindingKind, Code, EventKind, MutationMode, Plan, RegionKind, TypeKind};
+use exact_schema::{NodeType, PropId, StyleId};
 
 use crate::anim;
 use crate::assets;
@@ -109,7 +109,7 @@ fn style(id: u16) -> Result<String, String> {
 
 /// The literal a one-push body yields, as a runtime `Lit`, or `None` if dynamic.
 fn literal(plan: &Plan, body: Code) -> Option<String> {
-    let code: Vec<_> = exact_runner::vm::instructions(plan.code(body))
+    let code: Vec<_> = exact_plan::bytecode::instructions(plan.code(body))
         .collect::<Result<_, _>>()
         .ok()?;
     let [first, ret] = code.as_slice() else {
@@ -286,9 +286,9 @@ fn check_plan(plan: &Plan) -> Result<(), String> {
         }
     }
     for m in &plan.mutations {
-        if m.refreshes.len > 0 || m.then.is_some() || m.queue {
+        if m.refreshes.len > 0 || m.then.is_some() || m.mode != MutationMode::Newest {
             return Err(format!(
-                "mutation {} refreshes, runs `then`, or queues; not in the C++ target",
+                "mutation {} refreshes, runs `then`, or overlaps its sends; not in the C++ target",
                 plan.str(m.name)
             ));
         }
@@ -314,7 +314,7 @@ fn unsupported_features(plan: &Plan) -> Result<(), String> {
         ),
         (
             plan.axes.len(),
-            "has app axes (`app.tamber` `axes`, `setMode`)",
+            "has app axes (`app.forma` `axes`, `setMode`)",
         ),
         (plan.icons.len(), "names icon tokens (`symbol:`)"),
         (plan.texts.len(), "has localized texts (`t`)"),

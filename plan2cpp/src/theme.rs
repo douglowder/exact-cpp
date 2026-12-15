@@ -1,4 +1,4 @@
-//! The app's design tokens (`app.tamber`, Exact LLP 1121) as a table the runtime looks a
+//! The app's design tokens (`app.forma`, Exact LLP 1121) as a table the runtime looks a
 //! colour up in by name. A row names a token by its name, as a literal or as a value made
 //! at run time, so the board resolves the name where it parses a colour (`rt_view.cpp`
 //! `parse_color`). The board has one scheme: it takes a token that is one colour, written as
@@ -54,7 +54,7 @@ fn tokens(plan: &Plan) -> Result<Vec<(String, u32)>, String> {
         let Some(colour) = argb(value) else {
             return Err(format!(
                 "design token {name} is `{value}`: the board has one scheme, so a token is \
-                 one hex colour (mark it `scheme=fixed` in app.tamber)"
+                 one hex colour (mark it `scheme=fixed` in app.forma)"
             ));
         };
         out.push((name.to_string(), colour));

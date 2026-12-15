@@ -38,7 +38,7 @@ component Knob
       preventDefault()
 
   view
-    column autofocus=true key=onKey testId="knob" position="relative" width=412 height=412 background-color="surface.screen"
+    column autofocus=true keydown=onKey testId="knob" position="relative" width=412 height=412 background-color="surface.screen"
       column position="absolute" left=0 top=0 width=412 height=412 border-radius=206 background-color="surface.dial"
       text "Exact, streamed" class=Label top=64 font-size=18 color="ink.caption"
       text `${level}` class=Label top=104 font-size=72 font-weight=700 testId="level" color=(level >= 80 ? "level.hot" : (level >= 40 ? "level.warm" : "level.cool"))

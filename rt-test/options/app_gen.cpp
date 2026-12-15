@@ -76,44 +76,47 @@ L94:
 static V action_0(Ctx& c) {
   (void)c;
   V st[2]; int sp = 0;
-  V lc[1]; int lp = 0;
+  V lc[2]; int lp = 0;
+  st[sp++] = c.slot(0);
+  lc[lp++] = st[--sp];
   st[sp++] = c.slot(0);
   st[sp++] = V::num(1.0);
   { V rhs = st[--sp]; st[sp - 1] = rt::add(st[sp - 1], rhs); }
   c.write(0, st[--sp]);
-  st[sp++] = c.slot(0);
-  lc[lp++] = st[--sp];
   st[sp++] = lc[0];
+  lc[lp++] = st[--sp];
+  st[sp++] = lc[1];
   st[sp++] = V::num(0.0);
   { V rhs = st[--sp]; st[sp - 1] = rt::eq(st[sp - 1], rhs); }
-  if (!st[--sp].b) goto L55;
+  if (!st[--sp].b) goto L59;
   st[sp++] = V::str("zero");
   // some(v): the runtime holds it as v itself.
-  goto L85;
-L55:
-  st[sp++] = lc[0];
+  goto L89;
+L59:
+  st[sp++] = lc[1];
   st[sp++] = V::num(1.0);
   { V rhs = st[--sp]; st[sp - 1] = rt::eq(st[sp - 1], rhs); }
-  if (!st[--sp].b) goto L84;
+  if (!st[--sp].b) goto L88;
   st[sp++] = V::str("one");
   // some(v): the runtime holds it as v itself.
-  goto L85;
-L84:
+  goto L89;
+L88:
   st[sp++] = V();
-L85:
+L89:
   --lp;
-  if (st[sp - 1].k == V::K::None) goto L107;
+  if (st[sp - 1].k == V::K::None) goto L111;
   // unwrap(some(v)): the runtime holds it as v itself.
   lc[lp++] = st[--sp];
-  st[sp++] = lc[0];
+  st[sp++] = lc[1];
   c.write(1, st[--sp]);
   --lp;
-  goto L118;
-L107:
+  goto L122;
+L111:
   --sp;
   st[sp++] = V::str("");
   c.write(1, st[--sp]);
-L118:
+L122:
+  --lp;
   return sp > 0 ? st[sp - 1] : V();
   return sp > 0 ? st[sp - 1] : V();
 }

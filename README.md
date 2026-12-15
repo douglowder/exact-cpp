@@ -20,7 +20,7 @@ Tested on macOS 26 on Apple silicon.
 | Item | Version | Used for |
 | --- | --- | --- |
 | Xcode Command Line Tools (`xcode-select --install`) | Apple clang | The Mac boards and programs (`mac/`, `rt-test/`) |
-| [rustup](https://rustup.rs) | Rust 1.97.0, from `rust-toolchain.toml` | `plan2cpp` and the references on Exact's runner |
+| [rustup](https://rustup.rs) | Rust 1.100.1, from `rust-toolchain.toml` | `plan2cpp` and the references on Exact's engine |
 | [arduino-cli](https://arduino.github.io/arduino-cli/) (`brew install arduino-cli`) and M5GFX | M5GFX 0.2.26 | The FreeSans faces the Mac boards draw with |
 | Python 3 | standard library only | The checks and the agent tools in `tools/` |
 
@@ -45,11 +45,11 @@ In a clone made without `--recursive`, run `git submodule update --init --recurs
 
 | Path | What it is |
 | --- | --- |
-| `exact/` | Exact ([expo/exact](https://github.com/expo/exact)), as a submodule (the compiler, plan, runner and kernel) |
+| `exact/` | Exact ([expo/exact3](https://github.com/expo/exact3)), as a submodule (the compiler, plan, engine and schema) |
 | `apps/<app>/app.contract` | The app's Exact source (`level`, `badge`, `metronome`, `motion`, `knob`) |
 | `apps/<app>/cpp/` | The app's C++: the generated `app_gen.cpp` and extension headers, and its glue |
 | `apps/{level,badge}/extensions.json` | The host extensions the app uses, by name and version |
-| `apps/<app>/app.tamber` | The app's colours as design tokens (Exact LLP 1121), `scheme=fixed` |
+| `apps/<app>/app.forma` | The app's colours as design tokens (Exact LLP 1121), `scheme=fixed` |
 | `apps/level/app.test.contract` | Authored tests (`contract verify`) |
 | `apps/badge/` | The init() badge's pages and modals as routes; `assets/` (fonts, SIL OFL 1.1, and marks; `README.md` has their sources); `fixture/`, a made-up badge the Mac boards and `badge-ref` answer from; `steps.json`, its parity script |
 | `apps/metronome/` | A minimal metronome from Exact's `apps/metronome`: a tempo, Start and Stop, an accented beat 1; one `sequence` plays two clicks (`assets/`, made by `tools/make_clicks.py`) |
@@ -120,6 +120,11 @@ bands. `badge_check.py` requires Exact's runner's state and nodes after every st
 the metronome's voices to equal the runner's.
 
 ## References on Exact's runner
+
+Exact has replaced `exact-runner` with its `CoreEngine`. Until the reference crates are
+ported to it, `level-data/`, `level-tests/`, `badge-ref/`, `sound-ref/` and `stdlib-ref/`
+are excluded from the workspace and the commands below do not build. The Mac and
+`rt-test/` checks that read a recorded reference still run.
 
 ```sh
 cargo test                                      # plan2cpp, level-data, and the apps on the runner
@@ -200,7 +205,7 @@ things compile and behave differently from Exact's runner; they are listed below
 - Animations of a property other than opacity, `color`, `background-color`, the border colors
   and `translate` (so `scale` and `rotate` too), and keyframe colors in OKLab.
 - Canvas surfaces, icon tokens (`symbol:`), localized texts (`t`), color profiles
-  (`@color-profile`), and app axes (`app.tamber` `axes`, `setMode`).
+  (`@color-profile`), and app axes (`app.forma` `axes`, `setMode`).
 - Design tokens that vary by color scheme, role overrides, and tokens that are not colors.
 - Images and fonts outside the app's `assets/`.
 - Sound: more than one `sequence`, a sequence with no `when` gate, a keyed one, one with
@@ -241,4 +246,4 @@ Exact's own hosts.
 
 ## License
 
-MIT, the same as [Exact](https://github.com/expo/exact). See [LICENSE](LICENSE). The badge app's fonts are under the SIL Open Font License 1.1 (`apps/badge/assets/README.md`).
+MIT, the same as [Exact](https://github.com/expo/exact3). See [LICENSE](LICENSE). The badge app's fonts are under the SIL Open Font License 1.1 (`apps/badge/assets/README.md`).

@@ -106,10 +106,8 @@ fn pcm(bytes: &[u8], src: &str) -> Result<(u32, Vec<i16>), String> {
         ));
     }
     let data = data.ok_or_else(|| format!("sound {src} has no `data` chunk"))?;
-    let samples = data
-        .chunks_exact(2)
-        .map(|b| i16::from_le_bytes([b[0], b[1]]))
-        .collect();
+    let (pairs, _) = data.as_chunks::<2>();
+    let samples = pairs.iter().copied().map(i16::from_le_bytes).collect();
     Ok((rate, samples))
 }
 

@@ -12,11 +12,12 @@ namespace rt {
 
 namespace {
 
-// Stdlib ordinals (Exact plan/tables/format.json roster order).
+// Stdlib ordinals (Exact plan/tables/format.json roster order). `reset` (14) is
+// not in the C++ target: plan2cpp refuses it, so it never reaches here.
 enum Fn : uint8_t {
-  kOpen = 8, kPush, kReplace, kBack, kSelect, kGo, kStack, kTop, kDepth, kParams, kSearchParam,
+  kOpen = 8, kPush, kReplace, kBack, kSelect, kGo, kStack = 15, kTop, kDepth, kParams, kSearchParam,
   kEncodeUriComponent, kEncodeRouteSegment,
-  kFragment = 60,
+  kFragment = 61,
 };
 
 const char* verb_name(uint8_t fn) {

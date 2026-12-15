@@ -1,6 +1,6 @@
 // The motion demo's colors (Exact LLP 1121): the board has one scheme, so each token is one
 // color by design (`scheme=fixed`). Keyframes name their colors themselves.
-tamber motion
+forma motion
 
 theme
   surface.screen = #000000  scheme=fixed

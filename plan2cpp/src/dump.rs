@@ -6,7 +6,7 @@ use std::fmt::Write;
 use exact_plan::{Code, Plan};
 
 fn code(plan: &Plan, body: Code, out: &mut String) {
-    for ins in exact_runner::vm::instructions(plan.code(body)) {
+    for ins in exact_plan::bytecode::instructions(plan.code(body)) {
         match ins {
             Ok(i) => {
                 let _ = writeln!(

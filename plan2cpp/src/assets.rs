@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::path::{Component, Path};
 
-use exact_kernel::{NodeType, PropId, StyleId};
+use exact_schema::{NodeType, PropId, StyleId};
 use exact_plan::{BindingKind, Plan, StackMemberKind};
 use swash::scale::{Render, ScaleContext, Source};
 use swash::shape::ShapeContext;

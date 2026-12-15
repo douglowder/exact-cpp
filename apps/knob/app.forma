@@ -1,5 +1,5 @@
 // The knob demo's colours (Exact LLP 1121), one scheme.
-tamber knob
+forma knob
 
 theme
   surface.screen = #000000  scheme=fixed

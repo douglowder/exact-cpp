@@ -2,11 +2,12 @@
 // and another resource's answer, so each asks again when they change; and,
 // while `voice` is "quiet" and the source gives no answer, what a resource
 // shows: its placeholder row's answer, its declared value, or its type's zero.
-shape Entry
-  label: string
-  next: number
+type Entry = {
+  label: string,
+  next: number,
+}
 
-component Lookup
+component Lookup:
   state id = 1
   state suffix = "a"
   derive word = "w" + suffix
@@ -16,22 +17,22 @@ component Lookup
   resource held = lookup(id, voice) as shape Entry else lookup(0, "held")
   resource preset = lookup(id, voice) as shape Entry else empty(label="preset", next=0)
   resource plain = lookup(id, voice) as shape Entry
-  action step
+  action step:
     id = id + 1
-  action rename
+  action rename:
     suffix = "b"
-  action speak
+  action speak:
     voice = "spoken"
-  view
-    column
+  view:
+    column:
       text entry.label testId="entry"
       text after.label testId="after"
-      button press=step appearance="none" testId="step"
+      button press=step appearance="none" testId="step":
         text "step"
-      button press=rename appearance="none" testId="rename"
+      button press=rename appearance="none" testId="rename":
         text "rename"
       text held.label testId="held"
       text preset.label testId="preset"
       text plain.label testId="plain"
-      button press=speak appearance="none" testId="speak"
+      button press=speak appearance="none" testId="speak":
         text "speak"

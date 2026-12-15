@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use exact_plan::{Code, Opcode, Plan, Stdlib};
-use exact_runner::vm::instructions;
+use exact_plan::bytecode::instructions;
 
 /// A decoded instruction (the runner's `Instruction`, copied out).
 struct Ins {
@@ -644,7 +644,7 @@ fn vm_op(op: Opcode) -> Result<u8, String> {
 }
 
 /// The interpreter's code for a pure runtime function (`CallCode` in
-/// rt_vm.h), which stands in for its address in a plan blob.
+/// `rt_vm.h`), which stands in for its address in a plan blob.
 fn vm_call(f: &str) -> Option<u64> {
     Some(match f {
         "rt::to_fixed" => 1,
