@@ -64,16 +64,18 @@ fn the_badge_app_emits_routes_rows_and_owned_slots() {
     for needle in [
         "{\"setup\", \"/badge/setup\", 3, false, false}",
         "rt::R::Each",
-        "region_key_0",
+        "region_key_1",
         "st[sp++] = c.item(0);",
-        "c.call(13, &st[sp - 1], 2);",
-        "c.call(14, &st[sp - 1], 1);",
+        // The stdlib roster's own ordinals: `select` and `stack`, which `reset`
+        // at 14 moved down one (`rt/src/rt_router.cpp`).
+        "c.call(12, &st[sp - 1], 2);",
+        "c.call(15, &st[sp - 1], 1);",
         "{rt::E::Navigate, 1, 0, 0}",
         "{rt::E::Pan, 13, 0, 0}",
         "{rt::E::PanRelease, 14, 0, 0}",
         "c.send(0, \"setBrightness\", st + sp, 1);",
         "st[sp++] = c.now();",
-        "const int16_t kSlotOwners[] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, 9, 9, 9, 9, 73, 73, 73, -1};",
+        "const int16_t kSlotOwners[] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, 11, 11, 11, 11, 39, 39, 39, -1};",
         "{\"notfound\", \"\", -1, false, true}",
         "kRoutes, 9, 0, kGlyphs",
     ] {
@@ -153,7 +155,7 @@ fn an_app_without_controls_or_commands_needs_none() {
 
 #[test]
 fn prevent_default_is_not_a_board_command() {
-    let source = "component A\n  action k(key: string)\n    preventDefault()\n  view\n    column key=k autofocus=true\n";
+    let source = "component A\n  action k(key: string)\n    preventDefault()\n  view\n    column keydown=k autofocus=true\n";
     let needs = plan2cpp::needs(&plan(source)).unwrap_or_else(|e| panic!("{e}"));
     assert!(needs.keys, "a key handler needs keys");
     assert!(needs.commands.is_empty(), "{:?}", needs.commands);
@@ -268,7 +270,7 @@ fn an_image_outside_the_apps_assets_is_refused_by_name() {
 
 #[test]
 fn a_mutation_that_refreshes_is_refused_by_name() {
-    let source = "shape Done\n  ok: bool\nshape Items\n  n: number\ncomponent A\n  resource items = listItems() as shape Items\n  mutation saved as shape Done refreshes items\n  action save\n    send saved = saveItem(1)\n  view\n    button press=save\n      text \"save\"\n";
+    let source = "type Done = { ok: bool }\ntype Items = { n: number }\ncomponent A\n  resource items = listItems() as shape Items\n  mutation saved as shape Done refreshes items\n  action save\n    send saved = saveItem(1)\n  view\n    button press=save\n      text \"save\"\n";
     let err = plan2cpp::emit(&plan(source), std::path::Path::new("a.contract"))
         .err()
         .unwrap_or_default();
@@ -281,7 +283,7 @@ fn refusal(source: &str) -> String {
         .unwrap_or_default()
 }
 
-const SHAPE_P: &str = "shape P\n  n: number\n";
+const SHAPE_P: &str = "type P = { n: number }\n";
 
 #[test]
 fn a_resource_asked_for_each_item_is_refused_by_name() {

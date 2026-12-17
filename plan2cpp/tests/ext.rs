@@ -39,7 +39,7 @@ fn refusal(dir: &Path) -> String {
         .unwrap_or_else(|| panic!("{} emitted", source.display()))
 }
 
-const BATTERY_APP: &str = "shape Battery\n  percent: number\ncomponent A\n  resource battery = boardBattery() as shape Battery\n  view\n    text `${battery.percent}`\n";
+const BATTERY_APP: &str = "type Battery = { percent: number }\ncomponent A\n  resource battery = boardBattery() as shape Battery\n  view\n    text `${battery.percent}`\n";
 
 fn battery_ext(field_type: &str) -> String {
     format!(
@@ -222,7 +222,7 @@ fn a_field_the_extension_lacks_is_refused() {
 
 #[test]
 fn a_send_with_another_argument_count_is_refused() {
-    let app = "shape Done\n  ok: bool\ncomponent A\n  mutation m as shape Done\n  action go\n    send m = setLevel(1, 2)\n  view\n    button \"Go\" press=go\n";
+    let app = "type Done = { ok: bool }\ncomponent A\n  mutation m as shape Done\n  action go\n    send m = setLevel(1, 2)\n  view\n    button \"Go\" press=go\n";
     let decl = r#"{"extension": "panel", "version": 1, "sources": [{"name": "setLevel", "params": [{"name": "level", "type": "number"}], "result": {"ok": "bool"}}]}"#;
     let dir = scratch(
         "argc",

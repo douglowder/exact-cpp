@@ -1,7 +1,6 @@
 //! The device boots a baked plan (`contract::bake`, encoded, decoded), not a
 //! freshly compiled one. Switching the screen must work on that plan too.
-use exact_kernel::Kernel;
-use exact_runner::{Event, Runner};
+use exact_harness::{Event, Kernel, Runner, Viewport};
 use level_data::{LevelData, Shared};
 
 const SOURCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/level/app.contract");
@@ -18,7 +17,7 @@ fn a_baked_plan_switches_screens() {
         plan,
         LevelData::new(Shared::default()),
         Kernel::with_monospace(),
-        exact_runner::Viewport::sized(468.0, 466.0),
+        Viewport::sized(468.0, 466.0),
         "/",
     )
     .unwrap_or_else(|e| panic!("boot: {e:?}"));

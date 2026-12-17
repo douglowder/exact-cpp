@@ -1,12 +1,10 @@
-//! Live heap must stay flat while the app runs (IMU announcements every 10 ms,
-//! the 50 ms task, layout after each commit, as on the device) once the
-//! runner's bounded journal is full. The journal itself holds ~170 KB of small
-//! strings, which is why the device puts small allocations in PSRAM.
+//! Live heap must stay flat while the app runs (an IMU reading every 10 ms, the
+//! 50 ms task, layout after each commit, as on the device). The engine keeps every
+//! turn until a host forgets it, so each round forgets its own, as Exact's hosts do.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicIsize, Ordering};
 
-use exact_kernel::{Kernel, Offer};
-use exact_runner::{Runner, Viewport};
+use exact_harness::{Kernel, Offer, Runner, Viewport};
 use level_data::{Attitude, LevelData, Shared};
 
 struct Counting;
@@ -47,7 +45,7 @@ fn round(runner: &mut Runner<LevelData>, shared: &Shared, i: u32, now: &mut f64,
             pitch: wobble,
             roll: -wobble,
         });
-        let _ = runner.apply_announced();
+        let _ = runner.refresh_sources(&[level_data::TOPIC]);
     }
     if inputs.timers {
         *now += 10.0;
@@ -59,6 +57,9 @@ fn round(runner: &mut Runner<LevelData>, shared: &Shared, i: u32, now: &mut f64,
             .compute_layout(root, Offer::definite(468.0, 466.0));
     }
     let _ = runner.take_commands();
+    // Exact's own hosts forget each cycle's turns once presented; the engine keeps
+    // them until they do.
+    runner.forget_turns();
 }
 
 fn growth(inputs: Inputs) -> isize {
@@ -73,9 +74,8 @@ fn growth(inputs: Inputs) -> isize {
         "/",
     )
     .unwrap_or_else(|e| panic!("{e:?}"));
-    runner.listen(std::sync::Arc::new(|| {}));
     let mut now = 0.0;
-    // Fill the runner's journal ring first; it is bounded and full after ~2000 lines.
+    // Settle first: the measurement is of the steady state, not of what boot allocates.
     for i in 0..4000 {
         round(&mut runner, &shared, i, &mut now, inputs);
     }

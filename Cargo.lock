@@ -36,6 +36,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "badge-ref"
+version = "0.1.0"
+dependencies = [
+ "contract",
+ "exact-harness",
+ "exact-plan",
+ "serde_json",
+]
+
+[[package]]
 name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -332,6 +342,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "exact-core-data"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-eval",
+ "exact-num",
+ "exact-plan",
+]
+
+[[package]]
+name = "exact-core-engine"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-eval",
+ "exact-core-link",
+ "exact-core-plan",
+ "exact-core-route",
+ "exact-engine-api",
+ "exact-image-api",
+ "exact-kernel-style",
+ "exact-location",
+ "exact-markdown",
+ "exact-num",
+ "exact-plan",
+ "exact-plan-analysis",
+ "exact-plan-kernel-helpers",
+ "exact-route",
+ "exact-scene",
+ "exact-schema",
+ "exact-stdlib",
+ "exact-text",
+ "libm",
+ "serde_json",
+]
+
+[[package]]
 name = "exact-core-eval"
 version = "0.1.0"
 dependencies = [
@@ -343,6 +390,85 @@ dependencies = [
  "exact-route",
  "exact-stdlib",
  "libm",
+]
+
+[[package]]
+name = "exact-core-fetch"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-data",
+ "exact-core-http",
+ "exact-js-value",
+ "exact-num",
+ "exact-plan",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "exact-core-http"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+]
+
+[[package]]
+name = "exact-core-layout"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-layout",
+ "exact-layout-block",
+ "exact-layout-flex",
+ "exact-layout-grid",
+ "exact-scene",
+ "exact-text",
+ "exact-text-balance",
+]
+
+[[package]]
+name = "exact-core-link"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-eval",
+ "exact-core-fetch",
+ "exact-core-layout",
+ "exact-core-plan",
+ "exact-kernel-style",
+ "exact-motion",
+ "exact-num",
+ "exact-plan",
+ "exact-scene",
+ "serde_json",
+]
+
+[[package]]
+name = "exact-core-plan"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-data",
+ "exact-core-eval",
+ "exact-core-regions",
+ "exact-motion",
+ "exact-num",
+ "exact-plan",
+ "exact-scene",
+ "exact-schema",
+ "libm",
+ "serde_json",
+]
+
+[[package]]
+name = "exact-core-regions"
+version = "0.1.0"
+dependencies = [
+ "exact-core",
+ "exact-core-eval",
+ "exact-num",
+ "exact-plan",
 ]
 
 [[package]]
@@ -364,6 +490,16 @@ dependencies = [
  "exact-num",
  "exact-plan",
  "serde_json",
+]
+
+[[package]]
+name = "exact-engine-api"
+version = "0.1.0"
+dependencies = [
+ "exact-location",
+ "exact-model",
+ "exact-scene",
+ "serde",
 ]
 
 [[package]]
@@ -395,6 +531,34 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "url",
+]
+
+[[package]]
+name = "exact-harness"
+version = "0.1.0"
+dependencies = [
+ "contract",
+ "exact-core-engine",
+ "exact-core-link",
+ "exact-core-plan",
+ "exact-data-seam",
+ "exact-engine-api",
+ "exact-kernel-style",
+ "exact-origin-state",
+ "exact-plan",
+ "exact-plan-analysis",
+ "exact-plan-kernel-helpers",
+ "exact-plan-observe",
+ "exact-route",
+ "serde_json",
+]
+
+[[package]]
+name = "exact-image-api"
+version = "0.1.0"
+dependencies = [
+ "exact-engine-api",
+ "serde",
 ]
 
 [[package]]
@@ -470,6 +634,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "exact-markdown"
+version = "0.1.0"
+
+[[package]]
+name = "exact-model"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "exact-module-schema"
 version = "0.1.0"
 dependencies = [
@@ -491,6 +666,15 @@ dependencies = [
 [[package]]
 name = "exact-num"
 version = "0.1.0"
+
+[[package]]
+name = "exact-origin-state"
+version = "0.1.0"
+dependencies = [
+ "exact-core-eval",
+ "exact-num",
+ "exact-plan",
+]
 
 [[package]]
 name = "exact-plan"
@@ -534,11 +718,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "exact-plan-observe"
+version = "0.1.0"
+dependencies = [
+ "exact-num",
+ "exact-plan",
+ "sha2",
+]
+
+[[package]]
 name = "exact-route"
 version = "0.1.0"
 dependencies = [
  "exact-location",
  "serde",
+]
+
+[[package]]
+name = "exact-scene"
+version = "0.1.0"
+dependencies = [
+ "exact-schema",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -584,6 +786,15 @@ dependencies = [
  "exact-layout",
  "exact-text-tables",
  "libm",
+]
+
+[[package]]
+name = "exact-text-balance"
+version = "0.1.0"
+dependencies = [
+ "exact-layout",
+ "exact-layout-unit",
+ "exact-text",
 ]
 
 [[package]]
@@ -875,6 +1086,24 @@ name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+
+[[package]]
+name = "level-data"
+version = "0.1.0"
+dependencies = [
+ "exact-data-seam",
+ "exact-plan",
+]
+
+[[package]]
+name = "level-tests"
+version = "0.1.0"
+dependencies = [
+ "contract",
+ "exact-harness",
+ "exact-plan",
+ "level-data",
+]
 
 [[package]]
 name = "libc"
@@ -1455,6 +1684,16 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "stdlib-ref"
+version = "0.1.0"
+dependencies = [
+ "contract",
+ "exact-harness",
+ "exact-plan",
+ "serde_json",
+]
 
 [[package]]
 name = "swash"

@@ -3,7 +3,7 @@ name = "sound-ref"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.97"
-description = "Runs a script of an app that plays sounds on Exact's runner: the reference for the C++ target's voices"
+description = "Runs a script of an app that plays sounds on Exact's runner: the reference for the C++ target's voices. Outside the workspace and not built: Exact's engine expands no `sequence`"
 publish = false
 
 [dependencies]

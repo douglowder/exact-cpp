@@ -1,6 +1,12 @@
 //! Runs a script on Exact's runner and prints what the C++ target must play: the app's slots
 //! after boot and after each step, and every voice the runner issued (LLP 1096 D5, LLP 1125 D3).
 //!
+//! NOTE: Not built. It is outside the workspace (root `Cargo.toml`) and still written against
+//! the retired `exact-runner`. Exact's `CoreEngine` carries a plan's `sequence` rows but
+//! expands none of them, and nothing in Exact answers what voices a script issued, so there is
+//! no engine for this to run against. `comparison/metronome-runner.json`, which `sound_check.py`
+//! compares the board's voices with, is the run the old runner recorded.
+//!
 //! Usage: `sound-ref APP.contract STEPS.json ROOT_TEST_ID > RUN.json`
 //!
 //! A step is `["key", K]` (a key at the node with `ROOT_TEST_ID`, where the board's buttons

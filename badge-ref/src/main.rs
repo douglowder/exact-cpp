@@ -21,9 +21,10 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use exact_kernel::{Kernel, NodeType, PropId, ViewId};
+use exact_harness::{
+    Answer, DataError, DataSource, Event, Kernel, NodeType, PropId, Runner, Store, Viewport, ViewId,
+};
 use exact_plan::Value as PlanValue;
-use exact_runner::{Answer, DataError, DataSource, Event, Runner, Store, Viewport};
 use serde_json::{json, Value};
 
 const ROOT: &str = "navigation";
@@ -171,9 +172,8 @@ fn apply(runner: &mut Runner<BadgeData>, op: &str, arg: &str) -> Result<(), Stri
 }
 
 fn snapshot(runner: &Runner<BadgeData>, step: &Value) -> Result<Value, String> {
-    let state: Value =
-        serde_json::from_str(&exact_runner::agent::handle(runner, r#"{"op":"state"}"#))
-            .map_err(|e| format!("state: {e}"))?;
+    let state: Value = serde_json::from_str(&exact_harness::agent::state(runner))
+        .map_err(|e| format!("state: {e}"))?;
     let pick = |name: &str| state.get(name).cloned().unwrap_or_else(|| json!({}));
     let kernel = runner.kernel();
     let mut nodes = Vec::new();

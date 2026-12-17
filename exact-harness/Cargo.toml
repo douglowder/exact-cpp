@@ -1,0 +1,23 @@
+[package]
+name = "exact-harness"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+description = "Exact's `CoreEngine` test harness, as the reference crates drive it: a `Runner<D>` over the engine with a monospace platform"
+publish = false
+
+[dependencies]
+contract = { path = "../exact/contract/cli" }
+exact-core-engine = { path = "../exact/engine/core-engine", features = ["ssr"] }
+exact-core-link = { path = "../exact/engine/core-link" }
+exact-core-plan = { path = "../exact/engine/core-plan" }
+exact-data-seam = { path = "../exact/data/seam" }
+exact-engine-api = { path = "../exact/engine/api" }
+exact-kernel-style = { path = "../exact/kernel/style" }
+exact-origin-state = { path = "../exact/engine/origin-state" }
+exact-plan = { path = "../exact/plan" }
+exact-plan-analysis = { path = "../exact/plan/analysis" }
+exact-plan-kernel-helpers = { path = "../exact/plan/kernel-helpers" }
+exact-plan-observe = { path = "../exact/plan/observe" }
+exact-route = { path = "../exact/route" }
+serde_json = "=1.0.157"

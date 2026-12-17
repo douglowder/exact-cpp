@@ -1,9 +1,17 @@
 # Host workspace: plan2cpp, and the apps on Exact's engine (the references the C++ target is
-# checked against). Exact is the `exact` submodule beside them.
+# checked against). Exact is the `exact` submodule beside them, and `exact-harness` is its
+# `CoreEngine` test harness, vendored so the references drive the engine as Exact's tests do.
 [workspace]
 resolver = "2"
-members = ["plan2cpp"]
+members = [
+    "plan2cpp",
+    "exact-harness",
+    "badge-ref",
+    "level-data",
+    "level-tests",
+    "stdlib-ref",
+]
 # Exact's crates belong to Exact's own workspace (its root manifest gives their edition).
-# The reference crates are still on the old `exact-runner`, which Exact no longer has; they
-# rejoin the workspace once they are ported to the `CoreEngine` harness.
-exclude = ["exact", "level-data", "level-tests", "badge-ref", "sound-ref", "stdlib-ref"]
+# `sound-ref` reads the voices a `sequence` issued, which Exact's engine no longer expands:
+# it has no `CoreEngine` to run against and does not build.
+exclude = ["exact", "sound-ref"]

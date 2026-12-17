@@ -10,7 +10,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use exact_plan::Value;
-use exact_runner::{Answer, DataError, DataSource, Native, Store};
+use exact_data_seam::{Answer, DataError, DataSource, Native, Store};
 
 /// The topic the `attitude` answer watches.
 pub const TOPIC: &str = "attitude";

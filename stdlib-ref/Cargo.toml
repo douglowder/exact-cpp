@@ -2,16 +2,15 @@
 name = "stdlib-ref"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.97"
+rust-version = "1.100"
 description = "Boots an app on Exact's runner and prints its state: the reference for the C++ target's standard functions"
 publish = false
 
 [dependencies]
 contract = { path = "../exact/contract/cli" }
-exact-kernel = { path = "../exact/kernel" }
 exact-plan = { path = "../exact/plan" }
-exact-runner = { path = "../exact/runner" }
-serde_json = "=1.0.151"
+exact-harness = { path = "../exact-harness" }
+serde_json = "=1.0.157"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }

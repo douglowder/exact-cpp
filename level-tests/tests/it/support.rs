@@ -1,8 +1,7 @@
-//! Boots apps/level/app.contract on the runner with a test attitude cell, and
+//! Boots apps/level/app.contract on Exact's engine with a test attitude cell, and
 //! drives it as the device host does: keys at the focused root, presses at
-//! buttons, attitude through the announced topic, time through the clock.
-use exact_kernel::{Kernel, Offer};
-use exact_runner::{Event, Runner};
+//! buttons, a new attitude read back, time through the clock.
+use exact_harness::{Event, Kernel, Offer, Runner, Viewport};
 use level_data::{Attitude, LevelData, Shared};
 
 pub struct App {
@@ -22,11 +21,9 @@ impl App {
         let shared = Shared::default();
         let data = LevelData::new(shared.clone());
         let kernel = Kernel::with_monospace();
-        let viewport = exact_runner::Viewport::sized(468.0, 466.0);
-        let mut runner = Runner::boot(plan, data, kernel, viewport, "/")
+        let viewport = Viewport::sized(468.0, 466.0);
+        let runner = Runner::boot(plan, data, kernel, viewport, "/")
             .unwrap_or_else(|e| panic!("boot: {e:?}"));
-        // The device host's loop wakes on this; the test applies announcements itself.
-        runner.listen(std::sync::Arc::new(|| {}));
         let mut app = App {
             runner,
             shared,
@@ -37,7 +34,7 @@ impl App {
         app
     }
 
-    fn view(&self, test_id: &str) -> exact_kernel::ViewId {
+    fn view(&self, test_id: &str) -> exact_harness::ViewId {
         let kernel = self.runner.kernel();
         let key = *kernel
             .find_by_test_id(test_id)
@@ -98,11 +95,12 @@ impl App {
         self.settle();
     }
 
-    /// The IMU reports `pitch`/`roll` degrees; the host applies the announcement.
+    /// The IMU reports `pitch`/`roll` degrees; the host asks the source again.
     pub fn tilt(&mut self, pitch: f32, roll: f32) {
         self.shared.publish(Attitude { pitch, roll });
-        let (_, error) = self.runner.apply_announced();
-        assert!(error.is_none(), "{error:?}");
+        self.runner
+            .refresh_sources(&[level_data::TOPIC])
+            .unwrap_or_else(|e| panic!("attitude: {e}"));
         self.settle();
     }
 
@@ -116,7 +114,7 @@ impl App {
 
     /// One field of the agent's `state` answer (slots, then derives), as JSON text.
     pub fn slot(&self, name: &str) -> String {
-        let state = exact_runner::agent::handle(&self.runner, r#"{"op":"state"}"#);
+        let state = exact_harness::agent::state(&self.runner);
         let needle = format!("\"{name}\":");
         let start = state
             .find(&needle)
@@ -127,9 +125,14 @@ impl App {
         rest[..end].to_string()
     }
 
-    /// Any agent request, answered by the runner (LLP 1012 shapes).
-    pub fn agent(&self, request: &str) -> String {
-        exact_runner::agent::handle(&self.runner, request)
+    /// One of the agent's readbacks, by name: `state`, `tree` or `logs`.
+    pub fn agent(&self, op: &str) -> String {
+        match op {
+            "state" => exact_harness::agent::state(&self.runner),
+            "tree" => exact_harness::agent::tree(&self.runner),
+            "logs" => exact_harness::agent::logs(&self.runner, 0),
+            other => panic!("no agent readback {other}"),
+        }
     }
 
     /// An element's absolute frame after layout: (x, y, width, height).
@@ -155,7 +158,7 @@ impl App {
             let Some(node) = kernel.node(id) else {
                 continue;
             };
-            if let Some(text) = node.props.str(exact_kernel::PropId::Text) {
+            if let Some(text) = node.props.str(exact_harness::PropId::Text) {
                 return text.to_string();
             }
             stack.extend(node.children().into_iter().rev());

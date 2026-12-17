@@ -10,9 +10,8 @@ use std::fmt::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
-use exact_kernel::Kernel;
+use exact_harness::{DataError, DataSource, Kernel, Runner, Viewport};
 use exact_plan::Value as PlanValue;
-use exact_runner::{DataError, DataSource, Runner, Viewport};
 use serde_json::Value;
 
 fn main() -> ExitCode {
@@ -49,7 +48,7 @@ fn run() -> Result<String, String> {
     runner.advance(0.0).map_err(|e| format!("advance: {e:?}"))?;
     // The agent's own text, not a re-serialized copy: how the runner prints a
     // number is part of what the C++ target has to match.
-    let state = exact_runner::agent::handle(&runner, r#"{"op":"state"}"#);
+    let state = exact_harness::agent::state(&runner);
     let derives: Value = serde_json::from_str(&state)
         .ok()
         .and_then(|v: Value| v.get("derives").cloned())

@@ -1,5 +1,5 @@
-tamber length
+forma role
 
 theme
   surface.page = #101010  scheme=fixed
-  space.card = 12px
+  AccentColor = #48ef8b

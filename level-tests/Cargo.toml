@@ -2,17 +2,16 @@
 name = "level-tests"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.97"
-description = "Host tests of apps/level/app.contract on the real runner"
+rust-version = "1.100"
+description = "Host tests of apps/level/app.contract on Exact's engine"
 publish = false
 
 [dependencies]
 
 [dev-dependencies]
 contract = { path = "../exact/contract/cli" }
-exact-kernel = { path = "../exact/kernel" }
+exact-harness = { path = "../exact-harness" }
 exact-plan = { path = "../exact/plan" }
-exact-runner = { path = "../exact/runner" }
 level-data = { path = "../level-data" }
 
 [[test]]

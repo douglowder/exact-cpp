@@ -64,10 +64,11 @@ In a clone made without `--recursive`, run `git submodule update --init --recurs
 | `stream-proto/` | The packet protocol between a host and a board that shows its screen, as one header shared by both. An Arduino library |
 | `stream/` | `exact-stream`, the Mac host that runs an app and streams it to such a board, as pixels or as a plan; `vm_check` (compiled against interpreted, frame for frame) and `vm_bench` (their time and a plan's memory) |
 | `rt-test/` | `route_check` (the C++ route port against Exact's route corpus), `ext_check` (extension binding), `data_check` (`data-*` props, on the test app in `marks/`), `lookup_check` (resources with arguments and placeholders, on the test app in `lookup/`), `anim_check` (CSS animations, on the test app in `anim/`, against Exact's motion crate), `task_check` (gated tasks, on the test app in `tasks/`), `option_check` (optional unwrapping and a row's index, on the test app in `options/`), `list_check` (`map` and `filter`, on the test app in `lists/`) and `stdlib_check` (the standard functions, on the test app in `stdlib/`, against `stdlib-ref`) |
-| `level-data/`, `level-tests/` | The level app on Exact's runner (the IMU attitude filter; keys, touch, hysteresis, leak): the reference behavior |
-| `badge-ref/` | Runs a script of the badge app on Exact's runner: the reference for routes |
-| `sound-ref/` | Runs a script of an app with sounds on Exact's runner: the reference for the voices |
-| `stdlib-ref/` | Boots an app on Exact's runner and writes each derive as the agent prints it: the reference for the standard functions |
+| `exact-harness/` | Exact's `CoreEngine` test harness, vendored from `exact/contract/cli/tests/support/`, with the date, a source re-read, turn pruning and the resources in the agent's state added. The four reference crates drive Exact's engine through it |
+| `level-data/`, `level-tests/` | The level app on Exact's engine (the IMU attitude filter; keys, touch, hysteresis, leak): the reference behavior |
+| `badge-ref/` | Runs a script of the badge app on Exact's engine: the reference for routes |
+| `sound-ref/` | Runs a script of an app with sounds: the reference for the voices. Not built: Exact's engine no longer expands a `sequence` into voices, so it has nothing to run against |
+| `stdlib-ref/` | Boots an app on Exact's engine and writes each derive as the agent prints it: the reference for the standard functions |
 | `comparison/` | The references the Mac checks use: `planb.json` and the PNGs (a recorded Stopwatch run of the level app), `badge-runner.json`, `badge-pages/`, `metronome-runner.json` |
 | `tools/` | `agent.py` (drives an app over a serial port or the Mac's pseudo-terminal), `compare.py`, the checks, `badge_profile.py`, `make_clicks.py` |
 | `VERSIONS.md` | Pinned tools and crates |
@@ -119,19 +120,24 @@ bands. `badge_check.py` requires Exact's runner's state and nodes after every st
 15 page states to equal its reference in `comparison/badge-pages/`. `sound_check.py` requires
 the metronome's voices to equal the runner's.
 
-## References on Exact's runner
-
-Exact has replaced `exact-runner` with its `CoreEngine`. Until the reference crates are
-ported to it, `level-data/`, `level-tests/`, `badge-ref/`, `sound-ref/` and `stdlib-ref/`
-are excluded from the workspace and the commands below do not build. The Mac and
-`rt-test/` checks that read a recorded reference still run.
+## References on Exact's engine
 
 ```sh
-cargo test                                      # plan2cpp, level-data, and the apps on the runner
+cargo test                                      # plan2cpp, level-data, and the apps on the engine
 cargo clippy --workspace --all-targets -- -D warnings
+cargo run -p stdlib-ref -- rt-test/stdlib/app.contract > rt-test/stdlib/reference.txt
 cargo run -p badge-ref -- apps/badge/app.contract apps/badge/steps.json apps/badge/fixture/data.json > comparison/badge-runner.json
-cargo run -p sound-ref -- apps/metronome/app.contract apps/metronome/steps.json metronome > comparison/metronome-runner.json
 ```
+
+Two references cannot be recorded against Exact's engine as it stands, so
+`comparison/badge-runner.json` and `comparison/metronome-runner.json` are the runs the old
+`exact-runner` recorded, and `badge_check.py` and `sound_check.py` compare against those:
+
+- `badge-ref` runs the badge script as far as `tap menu-brightness` (step 14). An action that
+  writes its own component's state inside a `for` region commits in the engine but leaves the
+  style snapshot the tree is read from unchanged, so the next step acts on a stale tree.
+- `sound-ref` does not build. The engine carries a plan's `sequence` rows but expands none of
+  them, and nothing in Exact answers what voices a script issued.
 
 `contract verify apps/level/app.contract` checks the runner against the Lean semantics. Build
 the CLI with `cargo build --release -p contract --bin contract --manifest-path exact/Cargo.toml`;
