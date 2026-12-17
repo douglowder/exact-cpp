@@ -22,6 +22,37 @@ fn code(plan: &Plan, body: Code, out: &mut String) {
     }
 }
 
+/// The component tables: each def, each use with its arguments, and each child slot.
+fn components(plan: &Plan, out: &mut String) {
+    for (i, d) in plan.component_defs.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "component_def {i} {} arm {:?} props {:?}",
+            plan.str(d.name),
+            d.arm,
+            d.props
+        );
+    }
+    for (i, u) in plan.component_uses.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "component_use {i} def {:?} parent {:?} arm {:?} order {} args {:?}",
+            u.def, u.parent, u.arm, u.order, u.args
+        );
+        for a in u.args.iter() {
+            let _ = writeln!(out, "    arg");
+            code(plan, plan.arg(a).expr, out);
+        }
+    }
+    for (i, s) in plan.component_slots.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "component_slot {i} def {:?} parent {:?} arm {:?} order {}",
+            s.def, s.parent, s.arm, s.order
+        );
+    }
+}
+
 /// The listing.
 #[must_use]
 pub fn dump(plan: &Plan) -> String {
@@ -48,7 +79,13 @@ pub fn dump(plan: &Plan) -> String {
         code(plan, s.init, &mut out);
     }
     for (i, d) in plan.derives.iter().enumerate() {
-        let _ = writeln!(out, "derive {i} {} ty {:?}", plan.str(d.name), d.ty);
+        let _ = writeln!(
+            out,
+            "derive {i} {} ty {:?} owner {:?}",
+            plan.str(d.name),
+            d.ty,
+            d.owner
+        );
         code(plan, d.body, &mut out);
     }
     for (i, r) in plan.resources.iter().enumerate() {
@@ -104,6 +141,7 @@ pub fn dump(plan: &Plan) -> String {
             );
         }
     }
+    components(plan, &mut out);
     for (i, r) in plan.regions.iter().enumerate() {
         let _ = writeln!(
             out,

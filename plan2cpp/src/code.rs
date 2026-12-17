@@ -6,8 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use exact_plan::{Code, Opcode, Plan, Stdlib};
 use exact_plan::bytecode::instructions;
+use exact_plan::{Code, Opcode, Plan, Stdlib};
 
 /// A decoded instruction (the runner's `Instruction`, copied out).
 struct Ins {

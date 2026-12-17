@@ -204,6 +204,7 @@ fn vm_tables(tables: &str, rows: &[String], s: &mut String) {
         "kSlotTypes",
         "kDeriveTypes",
         "kSlotOwners",
+        "kDeriveOwners",
         "kActionParams",
         "kArgs",
         "kRoutes",
@@ -225,6 +226,8 @@ fn vm_tables(tables: &str, rows: &[String], s: &mut String) {
         "kKeyValues",
         "kAnimations",
         "kAnimationValues",
+        "kComponentDefs",
+        "kComponentUses",
     ];
     let sizes: Vec<String> = names
         .iter()
@@ -283,6 +286,31 @@ fn check_plan(plan: &Plan) -> Result<(), String> {
         };
         if !admitted {
             return Err(format!("a {:?} region is not in the C++ target", r.kind));
+        }
+    }
+    // Components compiled once (LLP 1243.002 D1). A def's value props and its
+    // uses' arguments run; its frames do not, and nor does a use that fills a
+    // child slot.
+    if !plan.component_slots.is_empty() {
+        return Err("a component takes a child slot; not in the C++ target".into());
+    }
+    if !plan.component_def_frames.is_empty() {
+        return Err(
+            "a component has its own state or an action prop; not in the C++ target".into(),
+        );
+    }
+    if !plan.component_use_frames.is_empty() {
+        return Err("a component use binds an action; not in the C++ target".into());
+    }
+    for u in &plan.component_uses {
+        let def = &plan.component_defs[u.def.0 as usize];
+        if u.args.len != def.props.len {
+            return Err(format!(
+                "component {} is used with {} of its {} props; not in the C++ target",
+                plan.str(def.name),
+                u.args.len,
+                def.props.len
+            ));
         }
     }
     for m in &plan.mutations {
@@ -660,6 +688,49 @@ fn types(plan: &Plan, s: &mut String) {
     );
 }
 
+/// A component def's body arm and value props, and each use with the `kArgs` run
+/// that answers them (LLP 1243.002 D1).
+fn component_tables(plan: &Plan, s: &mut String) {
+    let defs: Vec<String> = plan
+        .component_defs
+        .iter()
+        .map(|d| format!("{{{}, {}, {}}}", d.arm.0, d.props.start, d.props.len))
+        .collect();
+    let _ = writeln!(
+        s,
+        "const rt::ComponentDef kComponentDefs[] = {{{}}};",
+        if defs.is_empty() {
+            "{-1, 0, 0}".into()
+        } else {
+            defs.join(", ")
+        }
+    );
+    let uses: Vec<String> = plan
+        .component_uses
+        .iter()
+        .map(|u| {
+            format!(
+                "{{{}, {}, {}, {}, {}, {}}}",
+                u.def.0,
+                idx(u.parent.map(|p| p.0 as usize)),
+                idx(u.arm.map(|a| a.0 as usize)),
+                u.order,
+                u.args.start,
+                u.args.len
+            )
+        })
+        .collect();
+    let _ = writeln!(
+        s,
+        "const rt::ComponentUse kComponentUses[] = {{{}}};",
+        if uses.is_empty() {
+            "{0, -1, -1, 0, 0, 0}".into()
+        } else {
+            uses.join(", ")
+        }
+    );
+}
+
 /// Per-slot, per-derive and per-action facts, and the routes table.
 fn slot_tables(plan: &Plan, s: &mut String) {
     let list = |items: Vec<String>, empty: &str| {
@@ -687,6 +758,17 @@ fn slot_tables(plan: &Plan, s: &mut String) {
         "const int16_t kSlotOwners[] = {{{}}};",
         list(
             plan.slots
+                .iter()
+                .map(|x| idx(x.owner.map(|a| a.0 as usize)))
+                .collect(),
+            "-1"
+        )
+    );
+    let _ = writeln!(
+        s,
+        "const int16_t kDeriveOwners[] = {{{}}};",
+        list(
+            plan.derives
                 .iter()
                 .map(|x| idx(x.owner.map(|a| a.0 as usize)))
                 .collect(),
@@ -749,14 +831,17 @@ fn tables(
         .regions
         .iter()
         .zip(regions)
-        .map(|(r, (f, key))| {
+        .enumerate()
+        .map(|(i, (r, (f, key)))| {
             let kind = if r.kind == RegionKind::Each {
                 "Each"
             } else {
                 "When"
             };
+            let carrier = u32::try_from(i)
+                .is_ok_and(|id| plan.is_component_region(exact_plan::RegionsId(id)));
             format!(
-                "{{rt::R::{kind}, {}, {}, {}, {f}, {key}, {}, {}}}",
+                "{{rt::R::{kind}, {}, {}, {}, {f}, {key}, {}, {}, {carrier}}}",
                 idx(r.parent.map(|p| p.0 as usize)),
                 idx(r.arm.map(|a| a.0 as usize)),
                 r.order,
@@ -775,11 +860,12 @@ fn tables(
         s,
         "const rt::Region kRegions[] = {{{}}};",
         if region_rows.is_empty() {
-            "{rt::R::When, -1, -1, 0, nullptr, nullptr, 0, 0}".into()
+            "{rt::R::When, -1, -1, 0, nullptr, nullptr, 0, 0, false}".into()
         } else {
             region_rows.join(", ")
         }
     );
+    component_tables(plan, s);
     let _ = writeln!(
         s,
         "const rt::Timer kTimers[] = {{{}}};",
@@ -812,9 +898,10 @@ fn tables(
     );
     let _ = writeln!(
         s,
-        "extern const rt::App kApp = {{kSlots, kSlotNames, {}, kDerives, kDeriveNames, {}, kResources, {}, kActions, kActionNames, {}, kBindings, kNodes, {}, kHandlers, kRegions, {}, kTimers, {}, {}, {}, kCommands, {}, kTypes, kFields, kSlotTypes, kDeriveTypes, kSlotOwners, kActionParams, kArgs, kRoutes, {}, {}, kGlyphs, kGlyphBits, kKerns, kFontFiles, kFaces, kFaceCount, kStackFamily, kStackCount, kImages, kImageCount, kMutationSlots, {}, kExtensions, {}, kExtensionSources, {}, kTokens, {}, kSounds, {}, kSequences, {}, kEaseStops, kEases, kKeyValues, kAnimations, kAnimationValues, {}}};",
+        "extern const rt::App kApp = {{kSlots, kSlotNames, {}, kDerives, kDeriveNames, {}, kResources, {}, kActions, kActionNames, {}, kBindings, kNodes, {}, kHandlers, kRegions, {}, kTimers, {}, {}, {}, kCommands, {}, kTypes, kFields, kSlotTypes, kDeriveTypes, kSlotOwners, kDeriveOwners, kActionParams, kArgs, kRoutes, {}, {}, kGlyphs, kGlyphBits, kKerns, kFontFiles, kFaces, kFaceCount, kStackFamily, kStackCount, kImages, kImageCount, kMutationSlots, {}, kExtensions, {}, kExtensionSources, {}, kTokens, {}, kSounds, {}, kSequences, {}, kEaseStops, kEases, kKeyValues, kAnimations, kAnimationValues, {}, kComponentDefs, {}, kComponentUses, {}}};",
         plan.slots.len(), plan.derives.len(), plan.resources.len(), plan.actions.len(), plan.nodes.len(), plan.regions.len(), plan.timers.len(),
         needs.keys, needs.touch, needs.commands.len(), plan.routes.len(), idx(plan.router.map(|r| r.0 as usize)),
-        plan.mutations.len(), counts.extensions, counts.uses, counts.tokens, counts.sounds, counts.sequences, counts.animations
+        plan.mutations.len(), counts.extensions, counts.uses, counts.tokens, counts.sounds, counts.sequences, counts.animations,
+        plan.component_defs.len(), plan.component_uses.len()
     );
 }

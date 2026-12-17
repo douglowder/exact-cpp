@@ -30,7 +30,7 @@ Scope* owner(Scope* scope, int arm) {
 }  // namespace
 
 V Ctx::slot(uint64_t i) { return r->slot(i, scope); }
-V Ctx::derive(uint64_t i) { return r->derive(i); }
+V Ctx::derive(uint64_t i) { return r->derive(i, scope); }
 V Ctx::resource(uint64_t i) { return r->resource(i); }
 V Ctx::param(uint64_t i) { return params ? params[i] : V(); }
 V Ctx::item(uint64_t depth) {
@@ -182,13 +182,25 @@ bool Runtime::boot(const std::string& launch) {
   return true;
 }
 
-V Runtime::derive(uint64_t i) {
-  if (!derive_valid_[i]) {
-    Ctx c{this, nullptr, false, &view_->root_scope()};
-    derives_[i] = app_.derives[i](c);
-    derive_valid_[i] = true;
+V Runtime::derive(uint64_t i, Scope* scope) {
+  const int arm = app_.derive_owners ? app_.derive_owners[i] : -1;
+  if (arm < 0) {
+    if (!derive_valid_[i]) {
+      Ctx c{this, nullptr, false, &view_->root_scope()};
+      derives_[i] = app_.derives[i](c);
+      derive_valid_[i] = true;
+    }
+    return derives_[i];
   }
-  return derives_[i];
+  // An owned derive reads the frame it belongs to, not the root, so it has a
+  // value per instance and none to memoize here (LLP 1243.002 D1).
+  Scope* s = owner(scope, arm);
+  if (!s) return V();
+  for (const auto& kv : s->props) {
+    if (kv.first == i) return kv.second;
+  }
+  Ctx c{this, nullptr, false, s};
+  return app_.derives[i](c);
 }
 
 // The answer of an extension source, from the extension bound to it; false
@@ -764,11 +776,17 @@ std::string Runtime::state_json() {
     json(slots_[i], out, app_.types, app_.fields, app_.slot_types ? app_.slot_types[i] : -1);
   }
   out += "},\"derives\":{";
+  first = true;
   for (uint16_t i = 0; i < app_.derive_count; ++i) {
-    if (i) out += ',';
+    // As with a row slot, an owned derive has a value per instance, not one
+    // here (LLP 1243.002 D1).
+    if (app_.derive_owners && app_.derive_owners[i] >= 0) continue;
+    if (!first) out += ',';
+    first = false;
     quote(app_.derive_names[i], out);
     out += ':';
-    json(derive(i), out, app_.types, app_.fields, app_.derive_types ? app_.derive_types[i] : -1);
+    json(derive(i, &view_->root_scope()), out, app_.types, app_.fields,
+         app_.derive_types ? app_.derive_types[i] : -1);
   }
   out += "},\"resources\":{";
   for (uint16_t i = 0; i < app_.resource_count; ++i) {

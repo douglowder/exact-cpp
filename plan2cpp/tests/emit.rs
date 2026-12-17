@@ -348,7 +348,7 @@ fn an_app_without_a_design_has_an_empty_token_table() {
         "{cpp}"
     );
     assert!(
-        cpp.contains("kTokens, 0, kSounds, 0, kSequences, 0, kEaseStops, kEases, kKeyValues, kAnimations, kAnimationValues, 0};"),
+        cpp.contains("kTokens, 0, kSounds, 0, kSequences, 0, kEaseStops, kEases, kKeyValues, kAnimations, kAnimationValues, 0, kComponentDefs, 0, kComponentUses, 0};"),
         "{cpp}"
     );
 }
@@ -467,4 +467,66 @@ fn animation_longhands_play_as_their_shorthand() {
         cpp.contains(r#"{"1s ease 0s 1 normal none running rise", 1, 1}"#),
         "{cpp}"
     );
+}
+
+#[test]
+fn a_component_used_twice_is_compiled_once_with_a_use_row_each() {
+    // Exact compiles a component's body once and gives each use its arguments
+    // (LLP 1243.002 D1): one def over the body's arm, two uses, and a prop
+    // derive owned by that arm rather than shared by the whole app.
+    let source = concat!(
+        "component App\n  view\n    column\n      Card(label=\"a\", n=1)\n",
+        "      Card(label=\"b\", n=2)\n\n",
+        "component Card\n  props\n    label: string\n    n: number\n",
+        "  view\n    text `${label}:${n}`\n"
+    );
+    let cpp = plan2cpp::emit(&plan(source), std::path::Path::new("a.contract"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        cpp.contains("const rt::ComponentDef kComponentDefs[] = {{0, 0, 2}};"),
+        "{cpp}"
+    );
+    assert!(
+        cpp.contains(
+            "const rt::ComponentUse kComponentUses[] = {{0, 0, -1, 0, 0, 2}, {0, 0, -1, 1, 2, 2}};"
+        ),
+        "{cpp}"
+    );
+    assert!(
+        cpp.contains("const int16_t kDeriveOwners[] = {0, 0};"),
+        "{cpp}"
+    );
+    // The body is emitted once: one text binding, not one per use.
+    assert_eq!(cpp.matches("static V binding_").count(), 1, "{cpp}");
+}
+
+#[test]
+fn an_app_with_no_components_has_empty_component_tables() {
+    let cpp = plan2cpp::emit(
+        &plan("component A\n  view\n    text \"x\"\n"),
+        std::path::Path::new("a.contract"),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        cpp.contains("const rt::ComponentDef kComponentDefs[] = {{-1, 0, 0}};"),
+        "{cpp}"
+    );
+    assert!(
+        cpp.contains("const rt::ComponentUse kComponentUses[] = {{0, -1, -1, 0, 0, 0}};"),
+        "{cpp}"
+    );
+}
+
+#[test]
+fn a_component_with_its_own_state_is_refused_by_name() {
+    // Exact compiles such a component once only in its framed format; short of
+    // that it inlines the body, and the state becomes a late child slot.
+    let own_state = concat!(
+        "component App\n  view\n    column\n      Counter()\n\n",
+        "component Counter\n  state n = 0\n  view\n    text `${n}`\n"
+    );
+    let err = plan2cpp::emit(&plan(own_state), std::path::Path::new("a.contract"))
+        .err()
+        .unwrap_or_default();
+    assert!(err.contains("late child slot"), "{err}");
 }

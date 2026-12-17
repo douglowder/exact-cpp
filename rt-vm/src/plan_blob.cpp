@@ -325,6 +325,8 @@ void io(A& ar, rt::App& app, rt_vm::Sizes& z) {
   ar.u16(app.sound_count);
   ar.u16(app.sequence_count);
   ar.u16(app.animation_value_count);
+  ar.u16(app.component_def_count);
+  ar.u16(app.component_use_count);
 
   ar.mark("slots");
   fns(app.slots, z.slots);
@@ -386,6 +388,7 @@ void io(A& ar, rt::App& app, rt_vm::Sizes& z) {
     ar.fn(r.key);
     ar.u16(r.arm_start);
     ar.u16(r.arm_count);
+    ar.b(r.carrier);
   });
   ar.mark("timers");
   ar.array(app.timers, z.timers, [&](Timer& t) {
@@ -414,6 +417,8 @@ void io(A& ar, rt::App& app, rt_vm::Sizes& z) {
   u16s(app.derive_types, z.derive_types);
   ar.mark("slot_owners");
   i16s(app.slot_owners, z.slot_owners);
+  ar.mark("derive_owners");
+  i16s(app.derive_owners, z.derive_owners);
   ar.mark("action_params");
   ar.array(app.action_params, z.action_params, [&](uint8_t& v) { ar.u8(v); });
   ar.mark("args");
@@ -565,6 +570,21 @@ void io(A& ar, rt::App& app, rt_vm::Sizes& z) {
     ar.str(a.text);
     ar.u16(a.start);
     ar.u16(a.count);
+  });
+  ar.mark("component_defs");
+  ar.array(app.component_defs, z.component_defs, [&](ComponentDef& d) {
+    ar.i16(d.arm);
+    ar.u16(d.prop_start);
+    ar.u16(d.prop_count);
+  });
+  ar.mark("component_uses");
+  ar.array(app.component_uses, z.component_uses, [&](ComponentUse& u) {
+    ar.u16(u.def);
+    ar.i16(u.parent);
+    ar.i16(u.arm);
+    ar.u32(u.order);
+    ar.u16(u.arg_start);
+    ar.u16(u.arg_count);
   });
 }
 

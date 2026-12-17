@@ -187,6 +187,9 @@ things compile and behave differently from Exact's runner; they are listed below
   runs.
 - Regions: `match`, and a `for` region with more than one arm (`match` is also the only source
   of the opcode `LoadBound`). A late child slot.
+- A component compiled once that takes a child slot, or that has its own state or an action
+  prop (Exact's framed format). A component with value props runs: its body is compiled once
+  and each use builds it with its own arguments.
 - Tasks that are keyed or run per frame; plain and gated (`when`) intervals and `once` run.
 - Mutations that refresh resources, run `then`, or queue. Resources asked once for each item of
   a list (`for … in`). A routes slot other than slot 0.

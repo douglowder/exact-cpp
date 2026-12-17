@@ -442,18 +442,27 @@ void View::build(int parent_inst, int parent_node, int arm, Scope* scope, const 
     uint32_t order;
     int node;    // >= 0: a node
     int region;  // >= 0: a region
+    int use;     // >= 0: a component use
   };
   std::vector<Item> items;
   for (int i = 0; i < app.node_count; ++i) {
     const Node& n = app.nodes[i];
     if (parent_node >= 0 ? n.parent == parent_node : (n.parent < 0 && n.arm == arm)) {
-      items.push_back({n.order, i, -1});
+      items.push_back({n.order, i, -1, -1});
     }
   }
   for (int g = 0; g < app.region_count; ++g) {
     const Region& r = app.regions[g];
+    // A component def's carrier region is built by each use, not where it sits.
+    if (r.carrier) continue;
     if (parent_node >= 0 ? r.parent == parent_node : (r.parent < 0 && r.arm == arm)) {
-      items.push_back({r.order, -1, g});
+      items.push_back({r.order, -1, g, -1});
+    }
+  }
+  for (int u = 0; u < app.component_use_count; ++u) {
+    const ComponentUse& cu = app.component_uses[u];
+    if (parent_node >= 0 ? cu.parent == parent_node : (cu.parent < 0 && cu.arm == arm)) {
+      items.push_back({cu.order, -1, -1, u});
     }
   }
   std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.order < b.order; });
@@ -461,6 +470,24 @@ void View::build(int parent_inst, int parent_node, int arm, Scope* scope, const 
     if (it.node >= 0) {
       const int i = add(it.node, scope, parent_inst, path);
       if (!nodes_[i].box.hidden) build(i, it.node, -1, scope, path);
+      continue;
+    }
+    if (it.use >= 0) {
+      // A use builds the def's body in a frame of its arm that answers the
+      // def's props with this use's arguments (LLP 1243.002 D1). The frame
+      // takes its slots before its props, which only holds because a def that
+      // owns slots is Exact's framed format, and plan2cpp refuses that.
+      const ComponentUse& cu = app.component_uses[it.use];
+      const ComponentDef& def = app.component_defs[cu.def];
+      const std::string up = path + "/u" + std::to_string(it.use);
+      Scope* frame = scope_at(up, def.arm, scope, V());
+      frame->props.clear();
+      Ctx ac{&r_, nullptr, false, scope};
+      for (uint16_t k = 0; k < cu.arg_count && k < def.prop_count; ++k) {
+        frame->props.push_back(
+            {static_cast<uint16_t>(def.prop_start + k), app.args[cu.arg_start + k](ac)});
+      }
+      build(parent_inst, -1, def.arm, frame, up);
       continue;
     }
     const Region& reg = app.regions[it.region];

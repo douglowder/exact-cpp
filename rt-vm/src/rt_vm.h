@@ -53,9 +53,9 @@ struct Body {
 struct Sizes {
   uint32_t slots, slot_names, derives, derive_names, resources, actions, action_names, bindings, nodes,
       handlers, regions, timers, commands, types, fields, slot_types, derive_types, slot_owners,
-      action_params, args, routes, glyphs, glyph_bits, kerns, font_files, faces, stack_family, images,
+      derive_owners, action_params, args, routes, glyphs, glyph_bits, kerns, font_files, faces, stack_family, images,
       mutation_slots, extensions, extension_sources, tokens, sounds, sequences, ease_stops, eases,
-      key_values, animations, animation_values;
+      key_values, animations, animation_values, component_defs, component_uses;
 };
 
 // What a VM-capable app bundle exports (exact_vm_exports).

@@ -124,6 +124,9 @@ struct Scope {
   V item;        // an `each` row's item
   double index = 0;  // its 0-based position in the list
   std::vector<std::pair<uint16_t, V>> slots;
+  // A component use's arguments, by the prop derive they answer (LLP 1243.002
+  // D1): the frame of a component def's arm carries one per value prop.
+  std::vector<std::pair<uint16_t, V>> props;
 };
 
 // What a code body reads and does. Writes and commands are held for the commit.
@@ -217,6 +220,9 @@ struct Region {
   CodeFn subject;
   CodeFn key;  // an `each` row's key, in the row's frame; nullptr for `when`
   uint16_t arm_start, arm_count;
+  // A synthetic region that only carries a component def's arm: its uses build
+  // it, so the view passes over it where it sits (LLP 1243.002 D1).
+  bool carrier;
 };
 
 // A `routes` row (LLP 1038 §3).
@@ -390,6 +396,24 @@ struct AnimationValue {
   uint16_t start, count;
 };
 
+// A component compiled once: `arm` carries its body, and `props` names the
+// derives its value props read, as `prop_start + k` for the use's k-th
+// argument (LLP 1243.002 D1).
+struct ComponentDef {
+  int16_t arm;
+  uint16_t prop_start, prop_count;
+};
+
+// One use of a def, where a node would sit: under `parent`, or at the top of
+// `arm` when it has none. Its arguments are `App::args[arg_start…]`, one per
+// prop of the def, in order.
+struct ComponentUse {
+  uint16_t def;
+  int16_t parent, arm;
+  uint32_t order;
+  uint16_t arg_start, arg_count;
+};
+
 struct App {
   const CodeFn* slots;
   const char* const* slot_names;
@@ -421,6 +445,11 @@ struct App {
   const uint16_t* slot_types;
   const uint16_t* derive_types;
   const int16_t* slot_owners;    // the owning arm, or -1 for a root slot
+  // The owning arm of each derive, or -1 for one the whole app shares. An
+  // owned derive is read in its owner's frame and never memoized: it is either
+  // a component def's value prop, answered by the use's argument, or an
+  // expression shared across the uses of one arm (LLP 1243.002 D1).
+  const int16_t* derive_owners;
   const uint8_t* action_params;  // each action's parameter count
   const CodeFn* args;            // handlers' bound arguments
   const RouteRow* routes;
@@ -455,6 +484,12 @@ struct App {
   const Animation* animations;
   const AnimationValue* animation_values;
   uint16_t animation_value_count;
+  // Components compiled once (LLP 1243.002 D1): a def's body is the subtree of
+  // its arm, and each use builds that subtree where the use sits.
+  const ComponentDef* component_defs;
+  uint16_t component_def_count;
+  const ComponentUse* component_uses;
+  uint16_t component_use_count;
 };
 
 struct Rect {
@@ -708,7 +743,7 @@ class Runtime {
 
   // For Ctx and View.
   V slot(uint64_t i, Scope* scope) const;
-  V derive(uint64_t i);
+  V derive(uint64_t i, Scope* scope);
   V resource(uint64_t i) const { return resources_[i]; }
   void write(uint64_t i, const V& v, Scope* scope) { writes_.push_back({i, scope, v}); }
   void command(const char* name, const V* args, int argc);
